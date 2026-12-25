@@ -1,13 +1,20 @@
 // Child's own username and password, with progress kept in your Firebase project
 (function () {
 const cfg = WG.FIREBASE || {};
-if (!cfg.apiKey) return;
+const ready = !!cfg.apiKey;
 const gate = document.createElement('div');
 gate.className = 'login-gate';
 gate.innerHTML = `<div class="sheet-box"><p style="font-size:44px">🌻</p><b>Word Garden</b>
-  <input id="lg-name" placeholder="Username" autocomplete="username" autocapitalize="none" aria-label="Username">
+  <button data-p="google">Continue with Google</button>
+  <button data-p="microsoft">Continue with Microsoft</button>
+  <button data-p="apple">Continue with Apple</button>
+  <p>or use email</p>
+  <input id="lg-name" placeholder="Email or username" autocomplete="username" autocapitalize="none" aria-label="Email or username">
   <input id="lg-pass" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
-  <button id="lg-go">Sign in</button><p id="lg-msg" role="status">Loading…</p></div>`;
+  <button id="lg-go">Sign in</button><button id="lg-new">Create account</button>
+  <button id="lg-reset">Forgot password</button>
+  <button id="lg-skip" hidden>Play without signing in</button>
+  <p id="lg-msg" role="status">Loading…</p></div>`;
 document.body.appendChild(gate);
 const $ = id => document.getElementById(id), say = t => { $('lg-msg').textContent = t; };
 const load = f => new Promise((ok, no) => {
@@ -15,6 +22,13 @@ const load = f => new Promise((ok, no) => {
   s.src = `https://www.gstatic.com/firebasejs/10.12.2/firebase-${f}-compat.js`;
   s.onload = ok; s.onerror = no; document.head.appendChild(s);
 });
+if (!ready) {
+  say('Sign-in is not connected yet. A parent needs to finish the setup in readme.md.');
+  gate.querySelectorAll('button, input').forEach(el => { el.disabled = true; });
+  const skip = $('lg-skip');
+  skip.hidden = false; skip.disabled = false; skip.onclick = () => { gate.hidden = true; };
+  return;
+}
 const mark = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 let doc = null, uid = null, timer = null, queue = Promise.resolve();
 const local = WG.saveState;
@@ -111,11 +125,46 @@ const fresh = (() => {
     if (!(await sync())) return WG.showSyncStatus('Connect to the internet before signing out.');
     await auth.signOut(); location.reload();
   };
-  const go = async () => {
+  const why = e => ({
+    'auth/popup-closed-by-user': 'The sign-in window was closed. Try again.',
+    'auth/popup-blocked': 'Allow pop-ups for this page, then try again.',
+    'auth/operation-not-allowed': 'This way of signing in is not turned on yet.',
+    'auth/unauthorized-domain': 'This web address is not allowed yet. Add it in Firebase.',
+    'auth/account-exists-with-different-credential': 'This email already has an account. Sign in the way you did before.',
+    'auth/email-already-in-use': 'This email already has an account. Press Sign in.',
+    'auth/weak-password': 'Use a password with 6 or more characters.',
+    'auth/admin-restricted-operation': 'New accounts are turned off.',
+    'auth/network-request-failed': 'No internet. Connect and try again.'
+  }[e.code]);
+  const providers = {
+    google: () => new firebase.auth.GoogleAuthProvider(),
+    microsoft: () => new firebase.auth.OAuthProvider('microsoft.com'),
+    apple: () => new firebase.auth.OAuthProvider('apple.com')
+  };
+  gate.querySelectorAll('[data-p]').forEach(btn => {
+    btn.onclick = () => {
+      say('Signing in…');
+      auth.signInWithPopup(providers[btn.dataset.p]()).catch(e => say(why(e) || 'Could not sign in. Try again.'));
+    };
+  });
+  const address = () => {
     const name = $('lg-name').value.trim().toLowerCase();
+    return name.includes('@') ? name : name + '@wordgarden.example';
+  };
+  $('lg-new').onclick = async () => {
+    say('Creating the account…');
+    try { await auth.createUserWithEmailAndPassword(address(), $('lg-pass').value); }
+    catch (e) { say(why(e) || 'Check the email and password.'); }
+  };
+  $('lg-reset').onclick = async () => {
+    if (!$('lg-name').value.includes('@')) return say('Type your email address first.');
+    try { await auth.sendPasswordResetEmail(address()); say('If that account exists, a reset email is on its way.'); }
+    catch (e) { say(why(e) || 'Check the email address.'); }
+  };
+  const go = async () => {
     say('Signing in…');
-    try { await auth.signInWithEmailAndPassword(name.includes('@') ? name : name + '@wordgarden.example', $('lg-pass').value); }
-    catch (e) { say('That username or password is not right.'); }
+    try { await auth.signInWithEmailAndPassword(address(), $('lg-pass').value); }
+    catch (e) { say(why(e) || 'That email or password is not right.'); }
   };
   $('lg-go').onclick = go;
   $('lg-pass').onkeydown = e => { if (e.key === 'Enter') go(); };
