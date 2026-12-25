@@ -95,7 +95,7 @@ WG.connectPics = async function (uid) {
     redraw();
     for (const r of rows.values()) await upload(r);
   } catch (e) {
-    WG.showToast(e.code === 'permission-denied' ? 'Online pictures are blocked. Publish the latest Firebase rules.'
+    WG.showToast(e.code === 'permission-denied' ? 'Your pictures are safe on this device. Online copies are blocked until the Firebase rules are published.'
       : 'Online pictures could not load right now. They will be tried again next time.', 'warn');
   }
 };

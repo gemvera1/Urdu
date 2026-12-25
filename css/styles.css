@@ -281,3 +281,8 @@ body .buddy img.as-card { border-radius: 24px; object-fit: cover; }
   #practice-card img.vpic.small { width: auto; height: min(17vh, 160px); max-width: 100%; }
   #practice-card [data-lesson].space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 10px; }
 }
+
+/* pastel answer buttons and highlighted words need dark text in every theme */
+html :is(.b0, .b1, .b2, .b3), html :is(.b0, .b1, .b2, .b3) *,
+html button[style*="background"], html button[style*="background"] *,
+html .urdu-word[style*="background"] { color: #14213d !important; }
