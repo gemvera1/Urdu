@@ -2,8 +2,10 @@
 (function () {
 WG.packProgress = () => pack();
 WG.unpackProgress = d => unpack(d);
-const online = !!(window.claude && window.claude.use);
-let status = online ? '☁️ Connecting…' : '📱 This copy saves on this device only. It has no sign-in.';
+const own = !!(WG.FIREBASE && WG.FIREBASE.apiKey);
+const online = !own && !!(window.claude && window.claude.use);
+let status = own ? '☁️ Connecting…' : online ? '☁️ Connecting…' : '📱 This copy saves on this device only. It has no sign-in.';
+WG.showSyncStatus = t => show(t);
 const badge = document.createElement('button');
 badge.type = 'button'; badge.className = 'account-btn';
 document.querySelector('header').appendChild(badge);
@@ -19,7 +21,8 @@ const show = t => {
 show(status);
 badge.onclick = () => {
   panel.innerHTML = `<div class="sheet-box"><b>👤 Account</b><p data-status></p>
-    <p>${online ? 'Your claude.ai sign-in is the login. Use the same account on the PC and the phone.' : 'To sign in automatically, open the online Word Garden page instead.'}</p>
+    <p>${own ? 'Sign in with the same username on every device.' : online ? 'Your claude.ai sign-in is the login. Use the same account on the PC and the phone.' : 'Sign-in is not set up yet.'}</p>
+    ${own ? '<button data-a="out">🚪 Sign out</button>' : ''}
     <p><b>Move progress by hand</b></p><textarea rows="4" placeholder="Progress code" aria-label="Progress code"></textarea>
     <button data-a="copy">📤 Copy this device’s progress</button><button data-a="load">📥 Load the pasted code</button><button data-a="close">Close</button></div>`;
   panel.classList.remove('hidden');
@@ -38,6 +41,8 @@ badge.onclick = () => {
       show('Progress loaded ✔');
     } catch (e) { show('That code is not complete. Copy it again.'); }
   };
+  const out = panel.querySelector('[data-a=out]');
+  if (out) out.onclick = () => WG.signOut && WG.signOut();
   panel.querySelector('[data-a=close]').onclick = () => panel.classList.add('hidden');
 };
 const KEEP = ['points', 'streak', 'badges', 'day', 'daily', 'history', 'lessonDone', 'dailyMin', 'selectedLesson', 'readingChapterId', 'lastActive'];
@@ -65,14 +70,17 @@ function unpack(json) {
   for (const [name, o] of Object.entries(JSON.parse(json))) {
     const p = WG.appState.profiles[name];
     if (!p) continue;
-    KEEP.forEach(k => { if (o[k] !== undefined) p[k] = o[k]; });
+    KEEP.forEach(k => { if (o[k] !== undefined) p[k] = o[k]; else delete p[k]; });
+    const mine = new Set(o.words.filter(d => d.full).map(d => d.full.id));
+    p.words = p.words.filter(w => !String(w.id).startsWith('custom-') || mine.has(w.id));
+    p.points = p.points || 0; p.streak = p.streak || 0;
     const saved = new Map(o.words.filter(d => !d.full).map(d => [d.k, d]));
     p.words.forEach(w => {
       const d = saved.get(key(w));
       WORD.forEach(f => { w[f] = d && d[f] !== undefined ? d[f] : f === 'difficult' ? false : f === 'wrongHistory' ? [] : f === 'nextReview' ? w[f] : 0; });
     });
     o.words.filter(d => d.full).forEach(({ full }) => { const i = p.words.findIndex(w => w.id === full.id); i < 0 ? p.words.push(full) : (p.words[i] = full); });
-    Object.assign(p.chapterReadings, o.readings);
+    p.chapterReadings = Object.assign(WG.cloneDefaultReadings(), o.readings);
   }
 }
 const local = WG.saveState;
