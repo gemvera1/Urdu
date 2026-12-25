@@ -3,12 +3,8 @@
 (function () {
 WG.pics = {};
 const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
-<<<<<<< HEAD
 // remembered as soon as he signs in, even if the progress sync fails
 let owner = get('wg-pic-owner') || get('wg-fb-owner'), cloud = null, rows = new Map();
-=======
-let owner = get('wg-fb-owner'), cloud = null, rows = new Map();
->>>>>>> 987c62e78879cf26a477c8a50cd1a482499157df
 
 const open = new Promise((ok, no) => {
   const r = indexedDB.open('wg-pics', 1);
@@ -55,13 +51,9 @@ WG.setPic = async function (key, data) {
   await put(r);
   rows.set(key, r);
   redraw();
-<<<<<<< HEAD
   // ask the browser not to clear these when the phone is short of space
   navigator.storage?.persist?.().catch(() => {});
   return { online: upload(r).then(() => r.sent) };
-=======
-  upload(r);
->>>>>>> 987c62e78879cf26a477c8a50cd1a482499157df
 };
 
 // pictures saved the old way, inside the progress record
@@ -80,7 +72,6 @@ WG.adoptPics = async function (old) {
 
 WG.connectPics = async function (uid) {
   await ready;
-<<<<<<< HEAD
   try { localStorage.setItem('wg-pic-owner', uid); } catch (e) {}
   if (owner !== uid) { owner = uid; rows = new Map(); }
   // pictures added before anyone signed in belong to this account
@@ -92,19 +83,6 @@ WG.connectPics = async function (uid) {
   }
   rows = new Map();
   await load();
-=======
-  if (owner !== uid) {
-    // pictures added before anyone signed in belong to this account
-    const guest = owner ? [] : [...rows.values()];
-    owner = uid; rows = new Map();
-    for (const g of guest) {
-      const r = row(g.key, g.data, g.at);
-      await put(r); rows.set(r.key, r);
-      await run('readwrite', s => s.delete(g.id));
-    }
-    await load();
-  }
->>>>>>> 987c62e78879cf26a477c8a50cd1a482499157df
   cloud = firebase.firestore().collection('progress').doc(uid).collection('pics');
   try {
     const snap = await cloud.get();

@@ -129,19 +129,12 @@ window.quickChangePic = function (id) {
         let data;
         try { data = await shrinkPhoto(file); }
         catch (e) { return WG.showToast('That file could not be read. Try a JPG or PNG.', 'warn'); }
-<<<<<<< HEAD
         let saved;
         try { saved = await WG.setPic(key, data); }
         catch (e) { return WG.showToast('Picture could not be saved on this device.', 'warn'); }
         close();
         done('Picture saved 🖼️');
         saved.online.then(ok => { if (!ok) WG.showToast('Saved on this device only. Sign in with internet to keep it online.', 'warn'); });
-=======
-        try { await WG.setPic(key, data); }
-        catch (e) { return WG.showToast('Picture could not be saved on this device.', 'warn'); }
-        close();
-        done('Picture added 🖼️');
->>>>>>> 987c62e78879cf26a477c8a50cd1a482499157df
     };
     input.onchange = () => use(input.files[0]);
     // Ctrl+V while this box is open
