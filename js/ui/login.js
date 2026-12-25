@@ -30,6 +30,7 @@ if (!ready) {
 const mark = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 let doc = null, uid = null, timer = null, queue = Promise.resolve();
 const local = WG.saveState;
+const ADMIN = 'gemini16114@gmail.com';
 
 // Combine this device's copy with the online copy. "base" is what both had last time,
 // so a change made on only one side wins. If both changed, keep the most progress.
@@ -78,7 +79,9 @@ async function syncNow() {
       before = read(WG.packProgress());
       const start = other ? read(fresh) : before;
       merged = remote ? (other ? remote : merge(base, start, remote)) : start;
-      if (!same(merged, remote)) t.set(ref, { data: JSON.stringify(merged), at: Date.now() });
+      // the name and email let the parent tell accounts apart on the progress screen
+      const me = firebase.auth().currentUser || {};
+      if (!same(merged, remote) || !snap.data().email) t.set(ref, { data: JSON.stringify(merged), at: Date.now(), email: me.email || '', name: me.displayName || '' });
     });
   } catch (e) { WG.showSyncStatus('📱 Saved on this device. Waiting for internet.'); return false; }
   if (id !== uid) return false;
@@ -111,6 +114,7 @@ const fresh = (() => {
   auth.onAuthStateChanged(async user => {
     doc = null; uid = null;
     WG.showAccount(user);
+    showAdmin(user);
     if (!user) { gate.hidden = false; say(''); return; }
     uid = user.uid;
     doc = firebase.firestore().collection('progress').doc(uid);
@@ -158,6 +162,43 @@ const fresh = (() => {
     try { await auth.sendPasswordResetEmail(address()); say('If that account exists, a reset email is on its way.'); }
     catch (e) { say(why(e) || 'Check the email address.'); }
   };
+  // Everyone's progress, for the parent only. firestore.rules enforces this; hiding the button does not.
+  function showAdmin(user) {
+    document.querySelector('.account-admin')?.remove();
+    const box = document.querySelector('.account-box');
+    if (!box || !user || !user.emailVerified || String(user.email).toLowerCase() !== ADMIN) return;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'account-out account-admin'; btn.textContent = '📊 Everyone’s progress';
+    btn.onclick = report;
+    box.appendChild(btn);
+  }
+  async function report() {
+    const sheet = document.createElement('div');
+    sheet.className = 'sheet';
+    sheet.innerHTML = '<div class="sheet-box report"><b>📊 Everyone’s progress</b><div>Loading…</div><button>Close</button></div>';
+    document.body.appendChild(sheet);
+    sheet.querySelector('button').onclick = () => sheet.remove();
+    const list = sheet.querySelector('div div');
+    let docs;
+    try { docs = (await firebase.firestore().collection('progress').get({ source: 'server' })).docs; }
+    catch (e) { list.textContent = 'Could not load. Check the internet and that the new rules are published.'; return; }
+    list.textContent = docs.length ? '' : 'No one has saved any progress yet.';
+    docs.map(d => d.data()).sort((a, b) => b.at - a.at).forEach(d => {
+      let p;
+      try { p = JSON.parse(d.data).son || {}; } catch (e) { return; }
+      const words = (p.words || []).filter(w => !w.full);
+      const row = document.createElement('p');
+      // textContent only: names are typed by other people
+      row.textContent = [
+        d.name || d.email || 'Account not opened since this update',
+        d.name ? d.email : '',
+        `⭐ ${Number(p.points) || 0} points · 🔥 ${Number(p.streak) || 0} streak`,
+        `🌱 ${words.filter(w => w.stage > 0).length} words planted · 🌻 ${words.filter(w => w.stage >= 3).length} in bloom · 💫 ${words.filter(w => w.difficult || w.missedCount >= 2).length} difficult`,
+        `Last saved ${new Date(d.at).toLocaleString()}`
+      ].filter(Boolean).join('\n');
+      list.appendChild(row);
+    });
+  }
   const go = async () => {
     say('Signing in…');
     try { await auth.signInWithEmailAndPassword(address(), $('lg-pass').value); }

@@ -225,3 +225,6 @@ header > div:first-child { padding-right: max(16px, calc(168px - (100vw - 1024px
 @media (max-width: 639px) { header > div:first-child { padding-right: 16px; padding-top: 52px; } }
 /* Nastaliq letters hang low (for example the ی in زندگی): keep them off the hint below */
 .urdu-text[onclick="hearPracticeWord()"] { line-height: 2.6; padding-bottom: .45em; }
+.account-admin { margin-top: 56px; }
+.account-out[hidden] ~ .account-admin { display: none; }
+.report p { white-space: pre-line; text-align: left; border-top: 2px solid #9ca3af55; padding: 8px 0; overflow-wrap: anywhere; }

@@ -116,17 +116,18 @@ window.quickChangePic = function (id) {
     sheet.className = 'sheet';
     sheet.innerHTML = `<div class="sheet-box"><b>Picture for <span class="urdu-text">${w.target}</span></b>
         <input type="file" accept="image/*" hidden>
-        <button data-a="pick">📷 Choose a photo</button>
+        <button data-a="pick">📷 Upload a photo</button>
+        <button data-a="paste">📋 Paste a copied picture</button>
         ${son.pics && son.pics[key] ? '<button data-a="remove">Remove my photo</button>' : ''}
         <button data-a="close">Close</button></div>`;
     document.body.appendChild(sheet);
     const input = sheet.querySelector('input');
     sheet.querySelector('[data-a=pick]').onclick = () => input.click();
-    sheet.querySelector('[data-a=close]').onclick = () => sheet.remove();
+    const close = () => { document.removeEventListener('paste', onPaste); sheet.remove(); };
+    sheet.querySelector('[data-a=close]').onclick = close;
     const remove = sheet.querySelector('[data-a=remove]');
-    if (remove) remove.onclick = () => { delete son.pics[key]; sheet.remove(); done('Photo removed'); };
-    input.onchange = async () => {
-        const file = input.files[0];
+    if (remove) remove.onclick = () => { delete son.pics[key]; close(); done('Photo removed'); };
+    const use = async file => {
         if (!file) return;
         let data;
         try { data = await shrinkPhoto(file); }
@@ -135,8 +136,27 @@ window.quickChangePic = function (id) {
         // the online save has a size limit, shared with his progress
         if (Object.values(pics).join('').length > 600000) return WG.showToast('Photo space is full. Remove one first.', 'warn');
         son.pics = pics;
-        sheet.remove();
+        close();
         done('Picture added 🖼️');
+    };
+    input.onchange = () => use(input.files[0]);
+    // Ctrl+V while this box is open
+    function onPaste(e) {
+        const item = [...e.clipboardData.items].find(i => i.type.startsWith('image/'));
+        e.preventDefault();
+        if (item) use(item.getAsFile());
+        else WG.showToast('No picture copied. Use "Copy image", not "Copy link".', 'warn');
+    }
+    document.addEventListener('paste', onPaste);
+    // the button, for phones and tablets with no Ctrl+V
+    sheet.querySelector('[data-a=paste]').onclick = async () => {
+        try {
+            for (const item of await navigator.clipboard.read()) {
+                const type = item.types.find(t => t.startsWith('image/'));
+                if (type) return use(await item.getType(type));
+            }
+            WG.showToast('No picture copied. Use "Copy image", not "Copy link".', 'warn');
+        } catch (e) { WG.showToast('Could not paste. Allow it when asked, or upload instead.', 'warn'); }
     };
 };
 
