@@ -201,9 +201,9 @@ progress::-moz-progress-bar { background: rgb(var(--acc,22 163 74)); }
 .look .fs { display: flex; align-items: center; gap: 10px; }
 .look input { flex: 1; accent-color: rgb(var(--acc,22 163 74)); min-height: 32px; background: transparent !important; }
 .pie { flex: none; display: inline-block; border-radius: 50%; border: 3px solid #9ca3af; background: conic-gradient(#000 var(--p), #fff 0); }
-.buddy { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
-body .buddy img, body [data-lesson] .buddy img { width: 72px; height: 72px; max-height: 72px !important; margin: 0 !important; object-fit: contain; }
-.buddy span { background: #fff4d6; color: #713f12 !important; border-radius: 16px 16px 16px 4px; padding: 8px 12px; font-weight: 800; text-align: left; }
+.buddy { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+body .buddy img, body [data-lesson] .buddy img { width: clamp(140px, 28vh, 240px); height: clamp(140px, 28vh, 240px); max-height: none !important; margin: 0 !important; object-fit: contain; }
+.buddy span { background: #fff4d6; color: #713f12 !important; border-radius: 16px; padding: 8px 12px; font-weight: 800; text-align: center; }
 .buddy.jump img { animation: buddy-jump .6s ease; }
 .buddy.wiggle img { animation: buddy-wiggle .6s ease; }
 @keyframes buddy-jump { 35% { transform: translateY(-14px) scale(1.12); } }
@@ -228,3 +228,4 @@ header > div:first-child { padding-right: max(16px, calc(168px - (100vw - 1024px
 .account-admin { margin-top: 56px; }
 .account-out[hidden] ~ .account-admin { display: none; }
 .report p { white-space: pre-line; text-align: left; border-top: 2px solid #9ca3af55; padding: 8px 0; overflow-wrap: anywhere; }
+#toast-container { z-index: 90; }

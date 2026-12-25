@@ -26,7 +26,7 @@ document.addEventListener('click', e => { if (!box.contains(e.target)) open(fals
 // only the "cannot sign out yet" message needs to interrupt him
 const show = t => { if (t.startsWith('Connect to the internet')) alert(t); };
 WG.showSyncStatus = show;
-const KEEP = ['points', 'streak', 'badges', 'day', 'daily', 'history', 'lessonDone', 'dailyMin', 'selectedLesson', 'readingChapterId', 'lastActive', 'pics'];
+const KEEP = ['points', 'streak', 'badges', 'day', 'daily', 'history', 'lessonDone', 'dailyMin', 'selectedLesson', 'readingChapterId', 'lastActive'];
 const WORD = ['stage', 'streak', 'missedCount', 'difficult', 'nextReview', 'wrongHistory'];
 const key = w => WG.normalizeTargetKey(w.target);
 // only what the child changed, so the saved record stays small

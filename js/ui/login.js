@@ -11,7 +11,7 @@ gate.innerHTML = `<div class="sheet-box"><p style="font-size:44px">🌻</p><b>Wo
   <input id="lg-pass" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
   <button id="lg-go">Sign in</button><button id="lg-new">Create account</button>
   <button id="lg-reset">Forgot password</button>
-  <button id="lg-skip" hidden>Play without signing in</button>
+  <button id="lg-skip">Play without signing in</button>
   <p id="lg-msg" role="status">Loading…</p></div>`;
 document.body.appendChild(gate);
 const $ = id => document.getElementById(id), say = t => { $('lg-msg').textContent = t; };
@@ -20,11 +20,13 @@ const load = f => new Promise((ok, no) => {
   s.src = `https://www.gstatic.com/firebasejs/10.12.2/firebase-${f}-compat.js`;
   s.onload = ok; s.onerror = no; document.head.appendChild(s);
 });
+// always offered; progress then stays on this device until someone signs in
+let skipped = false;
+$('lg-skip').onclick = () => { skipped = true; gate.hidden = true; };
 if (!ready) {
   say('Sign-in is not connected yet. A parent needs to finish the setup in readme.md.');
   gate.querySelectorAll('button, input').forEach(el => { el.disabled = true; });
-  const skip = $('lg-skip');
-  skip.hidden = false; skip.disabled = false; skip.onclick = () => { gate.hidden = true; };
+  $('lg-skip').disabled = false;
   return;
 }
 const mark = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -76,6 +78,7 @@ async function syncNow() {
     await firebase.firestore().runTransaction(async t => {
       const snap = await t.get(ref);
       const remote = snap.exists ? read(snap.data().data) : undefined;
+      if (remote && remote.son && remote.son.pics) await WG.adoptOnline(id, remote.son.pics);
       before = read(WG.packProgress());
       const start = other ? read(fresh) : before;
       merged = remote ? (other ? remote : merge(base, start, remote)) : start;
@@ -115,8 +118,10 @@ const fresh = (() => {
     doc = null; uid = null;
     WG.showAccount(user);
     showAdmin(user);
-    if (!user) { gate.hidden = false; say(''); return; }
+    if (!user) { gate.hidden = skipped; say(''); return; }
     uid = user.uid;
+    const picsReady = WG.connectPics(uid);
+    WG.adoptOnline = async (id, old) => { await picsReady; if (id === uid) await WG.adoptPics(old); };
     doc = firebase.firestore().collection('progress').doc(uid);
     // this device already holds his garden, so he can play while it syncs
     if (mark('wg-fb-owner') === uid) { gate.hidden = true; sync(); return; }

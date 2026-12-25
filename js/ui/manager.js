@@ -105,10 +105,7 @@ window.quickChangePic = function (id) {
     const w = WG.getActiveProfile().words.find(x => x.id === id);
     if (!w) return;
     const key = WG.normalizeTargetKey(w.target);
-    const son = WG.appState.profiles.son;
     const done = message => {
-        WG.saveState();
-        window.renderWordLibrary();
         WG.refreshCurrentView();
         WG.showToast(message, 'success');
     };
@@ -118,7 +115,7 @@ window.quickChangePic = function (id) {
         <input type="file" accept="image/*" hidden>
         <button data-a="pick">📷 Upload a photo</button>
         <button data-a="paste">📋 Paste a copied picture</button>
-        ${son.pics && son.pics[key] ? '<button data-a="remove">Remove my photo</button>' : ''}
+        ${WG.pics[key] ? '<button data-a="remove">Remove my photo</button>' : ''}
         <button data-a="close">Close</button></div>`;
     document.body.appendChild(sheet);
     const input = sheet.querySelector('input');
@@ -126,16 +123,14 @@ window.quickChangePic = function (id) {
     const close = () => { document.removeEventListener('paste', onPaste); sheet.remove(); };
     sheet.querySelector('[data-a=close]').onclick = close;
     const remove = sheet.querySelector('[data-a=remove]');
-    if (remove) remove.onclick = () => { delete son.pics[key]; close(); done('Photo removed'); };
+    if (remove) remove.onclick = async () => { await WG.setPic(key, null); close(); done('Photo removed'); };
     const use = async file => {
         if (!file) return;
         let data;
         try { data = await shrinkPhoto(file); }
         catch (e) { return WG.showToast('That file could not be read. Try a JPG or PNG.', 'warn'); }
-        const pics = { ...(son.pics || {}), [key]: data };
-        // the online save has a size limit, shared with his progress
-        if (Object.values(pics).join('').length > 600000) return WG.showToast('Photo space is full. Remove one first.', 'warn');
-        son.pics = pics;
+        try { await WG.setPic(key, data); }
+        catch (e) { return WG.showToast('Picture could not be saved on this device.', 'warn'); }
         close();
         done('Picture added 🖼️');
     };
@@ -201,7 +196,7 @@ window.renderWordLibrary = function () {
         return `
         <div class="p-3 rounded-2xl border-2 ${missed >= 2 ? 'border-rose-300 bg-rose-50/40' : 'border-cream-200 bg-cream-50/60'} flex items-center gap-3">
             <button onclick="quickChangePic('${w.id}')" title="Click to change picture"
-                    class="text-2xl shrink-0 p-1 rounded-lg hover:bg-cream-200">${(WG.appState.profiles.son.pics || {})[WG.normalizeTargetKey(w.target)] ? WG.picHTML(w, 'small') : (w.pic || '📖')}</button>
+                    class="text-2xl shrink-0 p-1 rounded-lg hover:bg-cream-200">${WG.pics[WG.normalizeTargetKey(w.target)] ? WG.picHTML(w, 'small') : (w.pic || '📖')}</button>
             <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                     <span class="urdu-text text-xl text-slate-800 leading-tight cursor-pointer hover:text-garden-700"
@@ -227,7 +222,7 @@ window.renderWordLibrary = function () {
 
 window.exportWordsJSON = function () {
     const prof = WG.getActiveProfile();
-    const data = { exportedAt: new Date().toISOString(), words: prof.words, chapterReadings: prof.chapterReadings, badges: prof.badges || [] };
+    const data = { exportedAt: new Date().toISOString(), words: prof.words, chapterReadings: prof.chapterReadings, badges: prof.badges || [], pics: WG.pics };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -249,6 +244,7 @@ window.importWordsJSON = function (event) {
             }
             if (parsed.chapterReadings) prof.chapterReadings = parsed.chapterReadings;
             if (Array.isArray(parsed.badges)) prof.badges = parsed.badges;
+            WG.adoptPics(parsed.pics);
             WG.sanitizeProfile(prof);
             WG.syncCurriculumAcrossProfiles();
             WG.saveState();

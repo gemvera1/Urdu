@@ -40,7 +40,7 @@ PHOTOS[WG.normalizeTargetKey('نہیں')] = 'p-thumbdown';
 PHOTOS[WG.normalizeTargetKey('ہاں')] = 'p-thumbup';
 WG.picHTML = function (w, cls) {
   // a parent's own photo comes first
-  const mine = (WG.appState.profiles.son.pics || {})[WG.normalizeTargetKey(w.target || '')];
+  const mine = (WG.pics || {})[WG.normalizeTargetKey(w.target || '')];
   if (mine) return `<img class="vpic ${cls}" src="${mine}" alt="">`;
   const photo = PHOTOS[WG.normalizeTargetKey(w.target || '')];
   if (photo) return `<img class="vpic ${cls}" src="img/${photo}.webp" alt="">`;

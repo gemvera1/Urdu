@@ -21,14 +21,13 @@ WG.renderDifficultView = function () {
   const grid = document.getElementById('difficult-words-grid');
   if (!WG.getActiveProfile().words.some(w => w.difficult || (w.missedCount || 0) >= 2)) grid.firstElementChild?.insertAdjacentHTML('afterbegin', pic(`img/proud.webp`, 'art-mid'));
 };
-// Lantern friend during lessons, treasure chest when finished
+// Plant friend during lessons, treasure chest when finished
 new MutationObserver(() => {
   const lesson = document.querySelector('#practice-card [data-lesson]');
   if (lesson && !lesson.dataset.art) {
     lesson.dataset.art = 1;
-    const text = lesson.firstElementChild.textContent;
-    const src = /complete|done/i.test(text) ? `img/chest.webp` : /Reading/.test(text) ? `img/reading.webp` : /Hard/.test(text) ? `img/thinking.webp` : `img/happy.webp`;
-    lesson.insertAdjacentHTML('afterbegin', pic(src, 'art-mid'));
+    // the talking plant friend (lantern.js) is the mascot here; only the finish chest is added
+    if (/complete|done/i.test(lesson.textContent)) lesson.insertAdjacentHTML('afterbegin', pic(`img/chest.webp`, 'art-mid'));
   }
   const end = document.getElementById('session-complete');
   if (end && !end.querySelector('.art-mid')) end.insertAdjacentHTML('afterbegin', pic(`img/party.webp`, 'art-mid'));

@@ -7,7 +7,7 @@ function render() {
   const p = WG.getActiveProfile(), done = p.lessonDone === new Date().toDateString();
   const started = p.daily && p.daily.date === new Date().toDateString() && p.daily.sec > 0;
   const mood = done ? 'party' : started ? 'reading' : 'happy';
-  box.innerHTML = `<div class="guide"><img src="img/${mood}.webp" alt="Lantern friend"><span>${done ? 'Wonderful! You lit up the whole garden.' : started ? 'Keep going, your flowers are growing!' : 'Assalam-o-Alaikum! Shall we read together?'}</span><img class="gift" src="img/gift.webp" alt=""></div>
+  box.innerHTML = `<div class="guide"><img src="img/${mood}.webp" alt="Plant friend"><span>${done ? 'Wonderful! You lit up the whole garden.' : started ? 'Keep going, your flowers are growing!' : 'Assalam-o-Alaikum! Shall we read together?'}</span><img class="gift" src="img/gift.webp" alt=""></div>
     <p class="font-black text-slate-800">Chapter path</p><div class="ch-grid overflow-x-auto"></div>`;
   WG.LESSONS.filter(l => l.id !== 'all').forEach(l => {
     const words = p.words.filter(w => String(w.lessonId) === l.id);
