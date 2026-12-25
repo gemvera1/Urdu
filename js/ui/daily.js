@@ -1,8 +1,8 @@
 // Today's lesson: 20 minutes of new words, older words, hard words, then reading
 (function () {
 const NEW_MAX = 8;
-// Share of the lesson time at which each step ends
-const NEW_END = .4, OLD_END = .55, HARD_END = .75;
+// Share of the lesson time after which no more older words are added
+const OLD_END = .55;
 let extra = false, again = new Set();
 const $ = id => document.getElementById(id), today = () => new Date().toDateString();
 const card = document.createElement('div');
@@ -87,6 +87,15 @@ function games() {
   const some = mix(ids.filter(id => word(id)?.meaning)).slice(0, 4), type = mix(['balloon', 'build', 'meaning', 'pick'])[0];
   return some.length ? [['match', some], ...some.map(id => [type, id])] : [['story']];
 }
+// Untaught words in chapter order, starting from the chapter taught last
+function nextWords(n) {
+  const d = state(), p = P(), order = WG.LESSONS.map(l => l.id).filter(i => i !== 'all');
+  const last = word(d.fresh[d.fresh.length - 1]);
+  const from = Math.max(0, order.indexOf(String(last ? last.lessonId : p.selectedLesson)));
+  return [...order.slice(from), ...order.slice(0, from)]
+    .flatMap(c => p.words.filter(w => String(w.lessonId) === c && w.meaning && !(w.stage > 0) && !isHard(w) && !d.fresh.includes(w.id)))
+    .slice(0, n).map(w => w.id);
+}
 // Build the next round of activities for whatever part of the lesson we are in
 function fill() {
   const d = state(), p = P();
@@ -98,7 +107,8 @@ function fill() {
     d.taught.push(...next); phase = '🌱 New words';
     return [...next.map(id => ['learn', id]), ...mix(next).map(id => ['meaning', id]), ['match', next], ...mix(next).map(id => ['build', id]), ...mix(next).map(id => ['balloon', id])];
   }
-  if (part() < NEW_END && d.taught.length) { phase = '🌱 New words'; return games(); }
+  // one game round on today's new words, never repeated to fill time
+  if (d.taught.length && !d.played) { d.played = true; phase = '⭐ Word games'; return games(); }
   if (part() < OLD_END) {
     const next = p.words.filter(w => w.meaning && w.stage > 0 && !isHard(w) && !d.old.includes(w.id) && !d.fresh.includes(w.id))
       .sort((a, b) => (a.nextReview || 0) - (b.nextReview || 0)).slice(0, 5);
@@ -108,14 +118,17 @@ function fill() {
     }
   }
   const hard = mix(p.words.filter(isHard)).slice(0, 5);
-  if (part() < HARD_END && hard.length) {
+  if (!d.hardDone && hard.length) {
+    d.hardDone = true;
     phase = '💫 Hard words';
     return [...hard.map(w => ['read', w.id]), ...mix(hard).filter(w => w.meaning).map(w => ['pick', w.id])];
   }
   // one chapter of reading per lesson
   if (!d.story) { phase = '📖 Reading time'; return [['story']]; }
-  phase = '⭐ Word games';
-  return games();
+  // time to spare: bring in new words, finishing this chapter and then the next one
+  const more = nextWords(2);
+  if (more.length) { d.fresh.push(...more); d.played = false; return fill(); }
+  return [['end']];
 }
 function screen(html) {
   // moving to the next part of the lesson means a level was finished
@@ -154,6 +167,7 @@ function show() {
   if (!extra && state().sec >= goal() && !state().fresh.some(id => !state().taught.includes(id) && word(id))) return end();
   if (!q.length) q = fill();
   const item = q.shift(), [type, id] = item;
+  if (type === 'end') return end();
   if (type === 'story') return story();
   if (type === 'match') return match(id);
   const w = word(id);
