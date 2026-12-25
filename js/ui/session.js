@@ -165,7 +165,7 @@ function fireConfetti() {
     if (!window.confetti) return;
     try {
         window.confetti({
-            particleCount: 35,
+            particleCount: 45,
             spread: 55,
             startVelocity: 25,
             gravity: 1.1,
@@ -247,6 +247,8 @@ function handleChoice(choiceText) {
         }
     });
 
+    WG.track?.(word, isCorrect ? 'right' : 'wrong');
+    WG.react?.(isCorrect);
     if (isCorrect) {
         s.correct++;
         const gain = Math.max(5, Math.round(10 + (word.freq || 1)));
@@ -334,7 +336,7 @@ function finishSession() {
     WG.saveState();
     WG.updateHeaderStats();
 
-    if (accuracy >= 80) fireConfetti();
+    WG.celebrate?.('⭐ Level complete!');
     WG.session = null;
 }
 

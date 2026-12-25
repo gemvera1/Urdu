@@ -45,10 +45,7 @@ function shelf() {
 const report = el('div', 'bg-white rounded-3xl p-5 border-2 border-cream-200 space-y-2');
 document.getElementById('view-parent').prepend(report);
 function time() {
-  const rows = Object.entries(WG.appState.profiles).flatMap(([who, p]) =>
-    Object.entries(p.history || {}).slice(-7).reverse().map(([day, h]) =>
-      `<tr><td>${who}</td><td>${day.slice(0, 10)}</td><td>${Math.round(h.sec / 60)} min</td><td>${h.steps} activities</td><td>${h.done ? '✅ Finished' : '⏳ Not finished'}</td></tr>`));
-  report.innerHTML = `<h2 class="font-black text-lg">⏱️ Practice time</h2>` + (rows.length ? `<div class="overflow-x-auto"><table class="w-full text-sm">${rows.join('')}</table></div>` : '<p class="text-sm">No lessons recorded yet.</p>');
+  report.replaceChildren(WG.progressCard(WG.appState.profiles.son, '📊 Progress report', 'What has been studied on this account'));
 }
 const oldTab = window.switchTab;
 window.switchTab = function () { oldTab.apply(this, arguments); time(); };

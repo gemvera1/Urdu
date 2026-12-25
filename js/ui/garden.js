@@ -67,7 +67,8 @@ WG.checkBadges = function () {
     WG.saveState();
     if (first || !fresh.length) return;
     WG.showToast('New badge: ' + fresh.map(b => b.icon + ' ' + b.name).join(', '), 'success');
-    if (window.confetti) window.confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 }, disableForReducedMotion: true });
+    const last = WG.BADGES.indexOf(fresh[fresh.length - 1]) + 1;
+    WG.celebrate?.('🏅 New badge!', fresh.map(b => b.name).join(', '), `img/badge-${last}.webp`);
 };
 
 WG.renderBadgesShelf = function () {

@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id), today = () => new Date().toDateStri
 const card = document.createElement('div');
 card.className = 'bg-white rounded-3xl p-5 border-4 border-sunny-400 shadow-card space-y-3';
 document.querySelector('#view-garden > div').before(card);
-let q = [], phase = '', last = Date.now(), ticks = 0;
+let q = [], phase = '', seen = '', last = Date.now(), ticks = 0;
 const P = () => WG.getActiveProfile(), box = () => $('practice-card');
 const word = id => P().words.find(w => w.id === id);
 const isHard = w => w.difficult || (w.missedCount || 0) >= 2;
@@ -38,16 +38,40 @@ function paint() {
   $('session-counter').innerHTML = extra ? '📚 Chapter practice' : pie(false, 56);
   $('session-progress-bar').style.width = Math.min(100, part() * 100) + '%';
 }
+// One record per day, kept for the parent's progress report
+WG.today = function () {
+  const p = P();
+  p.history = p.history || {};
+  const h = p.history[today()] || (p.history[today()] = { sec: 0, steps: 0, done: false });
+  const days = Object.keys(p.history).sort((a, b) => Date.parse(a) - Date.parse(b));
+  days.slice(0, Math.max(0, days.length - 180)).forEach(k => delete p.history[k]);
+  // old days keep the number of words, not the list
+  days.slice(0, Math.max(0, days.length - 30)).forEach(k => {
+    const old = p.history[k];
+    if (old && old.seen) { old.words = old.seen.length; delete old.seen; }
+  });
+  return h;
+};
+WG.track = function (w, result) {
+  const h = WG.today(), k = w && WG.normalizeTargetKey(w.target);
+  if (k) { h.seen = h.seen || []; if (!h.seen.includes(k)) h.seen.push(k); }
+  if (result) h[result] = (h[result] || 0) + 1;
+};
 function log() {
   const p = P(), d = state();
-  p.history = p.history || {};
-  p.history[d.date] = { sec: d.sec, steps: d.steps, done: p.lessonDone === d.date };
-  const keys = Object.keys(p.history);
-  keys.slice(0, Math.max(0, keys.length - 14)).forEach(k => delete p.history[k]);
+  Object.assign(WG.today(), { sec: d.sec, steps: d.steps, done: p.lessonDone === d.date });
 }
 // The timer only counts while the lesson is open and being used
 setInterval(() => {
-  if (!live() || document.hidden || Date.now() - last > 120000) return;
+  if (document.hidden || Date.now() - last > 120000) return;
+  if (!live()) {
+    // other practice and the reading page count as study time too
+    if ((WG.session && !$('view-learn').classList.contains('hidden')) || WG.currentTab === 'poem') {
+      const h = WG.today(); h.other = (h.other || 0) + 1;
+      if (h.other % 10 === 0) WG.saveState();
+    }
+    return;
+  }
   state().sec++; log(); if (!extra) paint();
   if (++ticks % 10 === 0) WG.saveState();
 }, 1000);
@@ -94,6 +118,14 @@ function fill() {
   return games();
 }
 function screen(html) {
+  // moving to the next part of the lesson means a level was finished
+  if (phase !== seen) {
+    if (seen && WG.celebrate) {
+      if (/Lesson complete/.test(phase)) WG.celebrate('🌟 Lesson complete!', 'You are a legend!', 'img/cheer-legend.webp');
+      else WG.celebrate(/Chapter done/.test(phase) ? '📚 Chapter complete!' : '⭐ Level complete!');
+    }
+    seen = phase;
+  }
   box().innerHTML = `<div data-lesson class="text-center space-y-4"><p class="font-black text-slate-500">${phase}</p>${html}</div>`;
   paint();
 }
@@ -104,6 +136,7 @@ const big = w => `<div class="urdu-text text-5xl leading-loose">${w.target}</div
 function reward(w, checked) {
   const p = P(), d = state();
   p.points = (p.points || 0) + 2;
+  WG.track(w, checked ? 'right' : '');
   if (checked) {
     d.right[w.id] = (d.right[w.id] || 0) + 1;
     if (isHard(w) && d.right[w.id] >= 2) { w.difficult = false; w.missedCount = 0; return; }
@@ -111,6 +144,7 @@ function reward(w, checked) {
   if (!isHard(w) && (!(w.stage > 0) || WG.isDue(w))) { w.stage = Math.min(3, (w.stage || 0) + 1); w.nextReview = WG.nextDue(w.stage); }
 }
 function struggle(w, item) {
+  WG.track(w, 'wrong');
   w.difficult = true; state().right[w.id] = 0; w.nextReview = WG.nextDue(1);
   // one more go per round, so mistakes never hold up the lesson
   if (!again.has(w.id)) { again.add(w.id); q.splice(Math.min(3, q.length), 0, item); }
@@ -129,7 +163,7 @@ function show() {
   if (type === 'learn') {
     screen(`${WG.picHTML(w, 'big')}${big(w)}<p class="text-lg font-bold text-garden-700">${w.meaning}</p><p class="text-sm text-slate-500">Listen, then say it aloud three times.</p>
       <div class="flex justify-center gap-3">${button('hear', '🔊 Hear it')}${button('ok', 'I said it ➜', 'bg-garden-500 text-white')}</div>`);
-    on('hear', () => say(w)); on('ok', done); say(w);
+    on('hear', () => say(w)); on('ok', () => { WG.track(w); done(); }); say(w);
   } else if (type === 'read') {
     screen(`<p class="text-sm text-slate-500">Read this word aloud</p>${big(w)}${button('hear', '🔊 Check how it sounds')}
       <div class="grid grid-cols-2 gap-3">${button('yes', '✅ I read it', 'bg-garden-500 text-white')}${button('no', 'Still hard', 'bg-rose-100 text-rose-700')}</div>`);
@@ -171,6 +205,8 @@ function match(ids) {
       if (words[chosen.i].meaning !== w.meaning) { b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); return; }
       [b, chosen.b].forEach(x => { x.disabled = true; x.style.opacity = .35; });
       chosen = null;
+      WG.burst?.();
+      WG.track(w, 'right');
       if (--left === 0) { step(); WG.saveState(); setTimeout(() => live() && show(), 700); }
     });
   });
@@ -184,7 +220,7 @@ function build(w, done) {
   letters.forEach((l, i) => on('l' + i, b => {
     if (l !== letters[made.length]) { b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); return; }
     made += l; b.disabled = true; b.style.visibility = 'hidden'; $('made').textContent = made;
-    if (made.length === letters.length) { say(w); setTimeout(() => live() && done(), 900); }
+    if (made.length === letters.length) { WG.track(w); WG.burst?.(); say(w); setTimeout(() => live() && done(), 900); }
   }));
 }
 function finishExtra() {
@@ -206,22 +242,45 @@ function story() {
     <div class="space-y-3 text-right" dir="rtl">${lines.map((l, n) => `<p class="urdu-text text-2xl leading-loose" data-line="${n}">${l.urdu.split(/\s+/).map(t => `<span class="urdu-word cursor-pointer px-1">${t}</span>`).join(' ')}</p>`).join('')}</div>
     ${button('next', 'I finished reading ➜', 'bg-garden-500 text-white')}`);
   box().querySelectorAll('span.urdu-word').forEach(s => s.onclick = () => { WG.speakPoemWord(s.textContent); s.style.background = '#fde68a'; });
-  on('next', () => {
+  lockForReading(box().querySelector('[data-a="next"]'));
+  on('next', b => {
+    if (b.classList.contains('locked')) return WG.mascot?.('no', 'No skipping! Read a little more.');
     // the next reading turn moves on to the following chapter
     const ids = WG.LESSONS.map(l => l.id).filter(i => (p.chapterReadings[i] || []).length);
     p.readingChapterId = ids[(ids.indexOf(id) + 1) % ids.length];
     p.points = (p.points || 0) + 5; state().story = true; step(5); WG.saveState(); WG.updateHeaderStats(); show();
   });
 }
+function lockForReading(btn) {
+  const label = btn.textContent;
+  let left = 60;
+  btn.setAttribute('aria-disabled', 'true');
+  btn.classList.add('locked');
+  const show = () => { btn.textContent = `📖 Keep reading… ${left}s`; };
+  show();
+  const timer = setInterval(() => {
+    if (!btn.isConnected) return clearInterval(timer);
+    // only time spent with the page open counts
+    if (document.hidden || !live()) return;
+    if (--left > 0) {
+      if (left === 30) WG.mascot?.('hiding', 'Shh… keep reading, I’m listening.');
+      return show();
+    }
+    clearInterval(timer);
+    btn.removeAttribute('aria-disabled');
+    btn.classList.remove('locked');
+    btn.textContent = label;
+  }, 1000);
+}
 function end() {
   const d = state(), p = P();
   p.lessonDone = today(); phase = '🌟 Lesson complete';
-  screen(`<p class="text-2xl font-black">Shabash! Your circle is full. ⭐</p><p class="font-bold text-slate-600">${d.taught.length} new words · ${d.old.length} older words · ${p.words.filter(isHard).length} still to practise tomorrow</p>${button('home', 'Back to my garden', 'bg-garden-500 text-white')}`);
+  screen(`<p class="text-2xl font-black">Shabash! Lesson complete! ⭐</p><p class="font-bold text-slate-600">${d.taught.length} new words · ${d.old.length} older words · ${p.words.filter(isHard).length} still to practise tomorrow</p>${button('home', 'Back to my garden', 'bg-garden-500 text-white')}`);
   on('home', () => { window.exitSession(); window.switchTab('garden'); });
-  WG.saveState(); WG.updateHeaderStats(); window.confetti && window.confetti({ particleCount: 120, spread: 90, disableForReducedMotion: true });
+  WG.saveState(); WG.updateHeaderStats();
 }
 function open() {
-  WG.session = null; q = []; last = Date.now();
+  WG.session = null; q = []; seen = ''; last = Date.now();
   window.switchTab('learn');
   $('session-lobby').classList.add('hidden'); $('session-complete').classList.add('hidden'); $('session-arena').classList.remove('hidden');
 }
@@ -235,8 +294,7 @@ function start() {
 }
 function render() {
   const d = state(), done = P().lessonDone === today();
-  card.innerHTML = `<div class="flex items-center gap-4">${ring(done, 84)}<div><p class="font-black text-lg text-slate-800">${done ? '🌟 Today’s lesson is done!' : '☀️ Today’s lesson'}</p>
-    <p class="text-sm font-bold text-slate-600">Turn the circle black: new words, games, hard words, reading</p></div></div>
+  card.innerHTML = `<div class="flex items-center gap-4">${ring(done, 84)}<div><p class="font-black text-lg text-slate-800">${done ? '🌟 Today’s lesson is done!' : '☀️ Today’s lesson'}</p></div></div>
     ${done ? '' : `<button class="btn-3d w-full py-3 rounded-2xl bg-garden-500 text-white font-black">${d.sec ? 'Continue' : 'Start'}</button>`}`;
   const b = card.querySelector('button');
   if (b) b.onclick = start;

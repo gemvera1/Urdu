@@ -82,20 +82,79 @@ window.deleteWord = function (id) {
     WG.showToast('Word removed 🗑', 'info');
 };
 
+// A parent's own photo for a word. Shrunk before saving so it can sync with his progress.
+function shrinkPhoto(file) {
+    return new Promise((ok, no) => {
+        const img = new Image(), url = URL.createObjectURL(file);
+        img.onload = () => {
+            const k = Math.min(1, 240 / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+            const g = c.getContext('2d');
+            g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+            g.drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(url);
+            ok(c.toDataURL('image/jpeg', 0.7));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); no(); };
+        img.src = url;
+    });
+}
+
 window.quickChangePic = function (id) {
-    const prof = WG.getActiveProfile();
-    const w = prof.words.find(x => x.id === id);
+    const w = WG.getActiveProfile().words.find(x => x.id === id);
     if (!w) return;
-    const newPic = prompt(`Change picture emoji for "${w.target}"?`, w.pic || '📖');
-    if (newPic === null) return;
-    const trimmed = newPic.trim();
-    if (!trimmed) return;
-    w.pic = trimmed;
-    WG.syncCurriculumAcrossProfiles();
-    WG.saveState();
-    window.renderWordLibrary();
-    WG.refreshCurrentView();
-    WG.showToast('Picture updated 🖼️', 'success');
+    const key = WG.normalizeTargetKey(w.target);
+    const done = message => {
+        WG.refreshCurrentView();
+        WG.showToast(message, 'success');
+    };
+    const sheet = document.createElement('div');
+    sheet.className = 'sheet';
+    sheet.innerHTML = `<div class="sheet-box"><b>Picture for <span class="urdu-text">${w.target}</span></b>
+        <input type="file" accept="image/*" hidden>
+        <button data-a="pick">📷 Upload a photo</button>
+        <button data-a="paste">📋 Paste a copied picture</button>
+        ${WG.pics[key] ? '<button data-a="remove">Remove my photo</button>' : ''}
+        <button data-a="close">Close</button></div>`;
+    document.body.appendChild(sheet);
+    const input = sheet.querySelector('input');
+    sheet.querySelector('[data-a=pick]').onclick = () => input.click();
+    const close = () => { document.removeEventListener('paste', onPaste); sheet.remove(); };
+    sheet.querySelector('[data-a=close]').onclick = close;
+    const remove = sheet.querySelector('[data-a=remove]');
+    if (remove) remove.onclick = async () => { await WG.setPic(key, null); close(); done('Photo removed'); };
+    const use = async file => {
+        if (!file) return;
+        let data;
+        try { data = await shrinkPhoto(file); }
+        catch (e) { return WG.showToast('That file could not be read. Try a JPG or PNG.', 'warn'); }
+        let saved;
+        try { saved = await WG.setPic(key, data); }
+        catch (e) { return WG.showToast('Picture could not be saved on this device.', 'warn'); }
+        close();
+        done('Picture saved 🖼️');
+        saved.online.then(ok => { if (!ok) WG.showToast('Saved on this device only. Sign in with internet to keep it online.', 'warn'); });
+    };
+    input.onchange = () => use(input.files[0]);
+    // Ctrl+V while this box is open
+    function onPaste(e) {
+        const item = [...e.clipboardData.items].find(i => i.type.startsWith('image/'));
+        e.preventDefault();
+        if (item) use(item.getAsFile());
+        else WG.showToast('No picture copied. Use "Copy image", not "Copy link".', 'warn');
+    }
+    document.addEventListener('paste', onPaste);
+    // the button, for phones and tablets with no Ctrl+V
+    sheet.querySelector('[data-a=paste]').onclick = async () => {
+        try {
+            for (const item of await navigator.clipboard.read()) {
+                const type = item.types.find(t => t.startsWith('image/'));
+                if (type) return use(await item.getType(type));
+            }
+            WG.showToast('No picture copied. Use "Copy image", not "Copy link".', 'warn');
+        } catch (e) { WG.showToast('Could not paste. Allow it when asked, or upload instead.', 'warn'); }
+    };
 };
 
 window.clearDifficultWord = function (id) {
@@ -139,7 +198,7 @@ window.renderWordLibrary = function () {
         return `
         <div class="p-3 rounded-2xl border-2 ${missed >= 2 ? 'border-rose-300 bg-rose-50/40' : 'border-cream-200 bg-cream-50/60'} flex items-center gap-3">
             <button onclick="quickChangePic('${w.id}')" title="Click to change picture"
-                    class="text-2xl shrink-0 p-1 rounded-lg hover:bg-cream-200">${w.pic || '📖'}</button>
+                    class="text-2xl shrink-0 p-1 rounded-lg hover:bg-cream-200">${WG.pics[WG.normalizeTargetKey(w.target)] ? WG.picHTML(w, 'small') : (w.pic || '📖')}</button>
             <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                     <span class="urdu-text text-xl text-slate-800 leading-tight cursor-pointer hover:text-garden-700"
@@ -165,7 +224,7 @@ window.renderWordLibrary = function () {
 
 window.exportWordsJSON = function () {
     const prof = WG.getActiveProfile();
-    const data = { exportedAt: new Date().toISOString(), words: prof.words, chapterReadings: prof.chapterReadings, badges: prof.badges || [] };
+    const data = { exportedAt: new Date().toISOString(), words: prof.words, chapterReadings: prof.chapterReadings, badges: prof.badges || [], pics: WG.pics };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -187,6 +246,7 @@ window.importWordsJSON = function (event) {
             }
             if (parsed.chapterReadings) prof.chapterReadings = parsed.chapterReadings;
             if (Array.isArray(parsed.badges)) prof.badges = parsed.badges;
+            WG.adoptPics(parsed.pics);
             WG.sanitizeProfile(prof);
             WG.syncCurriculumAcrossProfiles();
             WG.saveState();

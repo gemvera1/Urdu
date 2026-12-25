@@ -4,16 +4,14 @@ const cfg = WG.FIREBASE || {};
 const ready = !!cfg.apiKey;
 const gate = document.createElement('div');
 gate.className = 'login-gate';
-gate.innerHTML = `<div class="sheet-box"><p style="font-size:44px">🌻</p><b>Word Garden</b>
+gate.innerHTML = `<div class="sheet-box"><img class="hero-buddy" src="img/happy.webp" alt="Plant friend"><b>Word Garden</b>
   <button data-p="google">Continue with Google</button>
-  <button data-p="microsoft">Continue with Microsoft</button>
-  <button data-p="apple">Continue with Apple</button>
   <p>or use email</p>
   <input id="lg-name" placeholder="Email or username" autocomplete="username" autocapitalize="none" aria-label="Email or username">
   <input id="lg-pass" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
   <button id="lg-go">Sign in</button><button id="lg-new">Create account</button>
   <button id="lg-reset">Forgot password</button>
-  <button id="lg-skip" hidden>Play without signing in</button>
+  <button id="lg-skip">Play without signing in</button>
   <p id="lg-msg" role="status">Loading…</p></div>`;
 document.body.appendChild(gate);
 const $ = id => document.getElementById(id), say = t => { $('lg-msg').textContent = t; };
@@ -22,16 +20,19 @@ const load = f => new Promise((ok, no) => {
   s.src = `https://www.gstatic.com/firebasejs/10.12.2/firebase-${f}-compat.js`;
   s.onload = ok; s.onerror = no; document.head.appendChild(s);
 });
+// always offered; progress then stays on this device until someone signs in
+let skipped = false;
+$('lg-skip').onclick = () => { skipped = true; gate.hidden = true; };
 if (!ready) {
   say('Sign-in is not connected yet. A parent needs to finish the setup in readme.md.');
   gate.querySelectorAll('button, input').forEach(el => { el.disabled = true; });
-  const skip = $('lg-skip');
-  skip.hidden = false; skip.disabled = false; skip.onclick = () => { gate.hidden = true; };
+  $('lg-skip').disabled = false;
   return;
 }
 const mark = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 let doc = null, uid = null, timer = null, queue = Promise.resolve();
 const local = WG.saveState;
+const ADMIN = 'gemini16114@gmail.com';
 
 // Combine this device's copy with the online copy. "base" is what both had last time,
 // so a change made on only one side wins. If both changed, keep the most progress.
@@ -46,7 +47,7 @@ function merge(base, mine, theirs, name) {
   if (mine === undefined) return theirs;
   if (theirs === undefined) return mine;
   if (name === 'words') return Object.values(merge(base && byId(base), byId(mine), byId(theirs)));
-  if (name === 'badges' || name === 'taught' || name === 'old') return [...new Set([...mine, ...theirs])];
+  if (name === 'badges' || name === 'taught' || name === 'old' || name === 'seen') return [...new Set([...mine, ...theirs])];
   if (name === 'lessonDone') return Date.parse(mine) > Date.parse(theirs) ? mine : theirs;
   if (name === 'daily' && mine.date !== theirs.date) return Date.parse(mine.date) > Date.parse(theirs.date) ? mine : theirs;
   if (name === 'dailyMin') return theirs;
@@ -77,10 +78,13 @@ async function syncNow() {
     await firebase.firestore().runTransaction(async t => {
       const snap = await t.get(ref);
       const remote = snap.exists ? read(snap.data().data) : undefined;
+      if (remote && remote.son && remote.son.pics) await WG.adoptOnline(id, remote.son.pics);
       before = read(WG.packProgress());
       const start = other ? read(fresh) : before;
       merged = remote ? (other ? remote : merge(base, start, remote)) : start;
-      if (!same(merged, remote)) t.set(ref, { data: JSON.stringify(merged), at: Date.now() });
+      // the name and email let the parent tell accounts apart on the progress screen
+      const me = firebase.auth().currentUser || {};
+      if (!same(merged, remote) || !snap.data().email) t.set(ref, { data: JSON.stringify(merged), at: Date.now(), email: me.email || '', name: me.displayName || '' });
     });
   } catch (e) { WG.showSyncStatus('📱 Saved on this device. Waiting for internet.'); return false; }
   if (id !== uid) return false;
@@ -112,8 +116,12 @@ const fresh = (() => {
   const auth = firebase.auth();
   auth.onAuthStateChanged(async user => {
     doc = null; uid = null;
-    if (!user) { gate.hidden = false; say(''); return; }
+    WG.showAccount(user);
+    showAdmin(user);
+    if (!user) { gate.hidden = skipped; say(''); return; }
     uid = user.uid;
+    const picsReady = WG.connectPics(uid);
+    WG.adoptOnline = async (id, old) => { await picsReady; if (id === uid) await WG.adoptPics(old); };
     doc = firebase.firestore().collection('progress').doc(uid);
     // this device already holds his garden, so he can play while it syncs
     if (mark('wg-fb-owner') === uid) { gate.hidden = true; sync(); return; }
@@ -137,9 +145,7 @@ const fresh = (() => {
     'auth/network-request-failed': 'No internet. Connect and try again.'
   }[e.code]);
   const providers = {
-    google: () => new firebase.auth.GoogleAuthProvider(),
-    microsoft: () => new firebase.auth.OAuthProvider('microsoft.com'),
-    apple: () => new firebase.auth.OAuthProvider('apple.com')
+    google: () => new firebase.auth.GoogleAuthProvider()
   };
   gate.querySelectorAll('[data-p]').forEach(btn => {
     btn.onclick = () => {
@@ -161,6 +167,34 @@ const fresh = (() => {
     try { await auth.sendPasswordResetEmail(address()); say('If that account exists, a reset email is on its way.'); }
     catch (e) { say(why(e) || 'Check the email address.'); }
   };
+  // Everyone's progress, for the parent only. firestore.rules enforces this; hiding the button does not.
+  function showAdmin(user) {
+    document.querySelector('.account-admin')?.remove();
+    const box = document.querySelector('.account-box');
+    if (!box || !user || !user.emailVerified || String(user.email).toLowerCase() !== ADMIN) return;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'account-out account-admin'; btn.textContent = '📊 Everyone’s progress';
+    btn.onclick = report;
+    box.appendChild(btn);
+  }
+  async function report() {
+    const sheet = document.createElement('div');
+    sheet.className = 'sheet';
+    sheet.innerHTML = '<div class="sheet-box report"><b>📊 Everyone’s progress</b><div>Loading…</div><button>Close</button></div>';
+    document.body.appendChild(sheet);
+    sheet.querySelector('button').onclick = () => sheet.remove();
+    const list = sheet.querySelector('div div');
+    let docs;
+    try { docs = (await firebase.firestore().collection('progress').get({ source: 'server' })).docs; }
+    catch (e) { list.textContent = 'Could not load. Check the internet and that the new rules are published.'; return; }
+    list.textContent = docs.length ? '' : 'No one has saved any progress yet.';
+    docs.map(d => d.data()).sort((a, b) => b.at - a.at).forEach(d => {
+      let p;
+      try { p = JSON.parse(d.data).son || {}; } catch (e) { return; }
+      list.appendChild(WG.progressCard(p, d.name || d.email || 'Account not opened since this update',
+        [d.name ? d.email : '', d.at ? 'Last saved ' + new Date(d.at).toLocaleString() : ''].filter(Boolean).join(' · ')));
+    });
+  }
   const go = async () => {
     say('Signing in…');
     try { await auth.signInWithEmailAndPassword(address(), $('lg-pass').value); }

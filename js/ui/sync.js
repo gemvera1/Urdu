@@ -4,47 +4,28 @@ WG.packProgress = () => pack();
 WG.unpackProgress = d => unpack(d);
 const own = !!(WG.FIREBASE && WG.FIREBASE.apiKey);
 const online = !own && !!(window.claude && window.claude.use);
-let status = own ? '☁️ Connecting…' : online ? '☁️ Connecting…' : '📱 This copy saves on this device only. It has no sign-in.';
-WG.showSyncStatus = t => show(t);
-const badge = document.createElement('button');
-badge.type = 'button'; badge.className = 'account-btn';
-document.querySelector('header').appendChild(badge);
-const panel = document.createElement('div');
-panel.className = 'sheet hidden';
-document.body.appendChild(panel);
-const show = t => {
-  status = t;
-  badge.textContent = '👤 Account ' + (t.startsWith('☁️ Saved') ? '✅' : '');
-  const line = panel.querySelector('[data-status]');
-  if (line) line.textContent = t;
+// account name in the top right corner; tapping it shows Sign out
+const box = document.createElement('div');
+box.className = 'account-box';
+box.innerHTML = '<button type="button" class="account-btn" aria-expanded="false"></button><button type="button" class="account-out" hidden>🚪 Sign out</button>';
+document.querySelector('header').appendChild(box);
+const [badge, out] = box.querySelectorAll('button');
+let signedIn = false;
+const open = yes => { out.hidden = !yes; badge.setAttribute('aria-expanded', String(yes)); };
+WG.showAccount = user => {
+  signedIn = !!user;
+  const name = user && (user.displayName || String(user.email || '').replace('@wordgarden.example', ''));
+  badge.textContent = user ? '👤 ' + (name || 'My account') : '👤 Sign in';
+  open(false);
 };
-show(status);
-badge.onclick = () => {
-  panel.innerHTML = `<div class="sheet-box"><b>👤 Account</b><p data-status></p>
-    <p>${own ? 'Sign in with the same username on every device.' : online ? 'Your claude.ai sign-in is the login. Use the same account on the PC and the phone.' : 'Sign-in is not set up yet.'}</p>
-    ${own ? '<button data-a="out">🚪 Sign out</button>' : ''}
-    <p><b>Move progress by hand</b></p><textarea rows="4" placeholder="Progress code" aria-label="Progress code"></textarea>
-    <button data-a="copy">📤 Copy this device’s progress</button><button data-a="load">📥 Load the pasted code</button><button data-a="close">Close</button></div>`;
-  panel.classList.remove('hidden');
-  show(status);
-  const box = panel.querySelector('textarea');
-  panel.querySelector('[data-a=copy]').onclick = () => {
-    box.value = pack(); box.select();
-    const done = () => show('Copied. Paste it on the other device.');
-    if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(done, () => show('Select all the text and copy it.'));
-    else show('Select all the text and copy it.');
-  };
-  panel.querySelector('[data-a=load]').onclick = () => {
-    try {
-      unpack(box.value.trim()); WG.saveState();
-      WG.renderLessonPills(); WG.updateHeaderStats(); WG.renderGardenView();
-      show('Progress loaded ✔');
-    } catch (e) { show('That code is not complete. Copy it again.'); }
-  };
-  const out = panel.querySelector('[data-a=out]');
-  if (out) out.onclick = () => WG.signOut && WG.signOut();
-  panel.querySelector('[data-a=close]').onclick = () => panel.classList.add('hidden');
-};
+WG.showAccount(null);
+// not signed in (played without it): reload to get the sign-in window back
+badge.onclick = () => signedIn ? open(out.hidden) : location.reload();
+out.onclick = () => { open(false); WG.signOut(); };
+document.addEventListener('click', e => { if (!box.contains(e.target)) open(false); });
+// only the "cannot sign out yet" message needs to interrupt him
+const show = t => { if (t.startsWith('Connect to the internet')) alert(t); };
+WG.showSyncStatus = show;
 const KEEP = ['points', 'streak', 'badges', 'day', 'daily', 'history', 'lessonDone', 'dailyMin', 'selectedLesson', 'readingChapterId', 'lastActive'];
 const WORD = ['stage', 'streak', 'missedCount', 'difficult', 'nextReview', 'wrongHistory'];
 const key = w => WG.normalizeTargetKey(w.target);
