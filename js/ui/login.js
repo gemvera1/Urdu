@@ -191,8 +191,22 @@ const fresh = (() => {
     docs.map(d => d.data()).sort((a, b) => b.at - a.at).forEach(d => {
       let p;
       try { p = JSON.parse(d.data).son || {}; } catch (e) { return; }
+<<<<<<< HEAD
       list.appendChild(WG.progressCard(p, d.name || d.email || 'Account not opened since this update',
         [d.name ? d.email : '', d.at ? 'Last saved ' + new Date(d.at).toLocaleString() : ''].filter(Boolean).join(' · ')));
+=======
+      const words = (p.words || []).filter(w => !w.full);
+      const row = document.createElement('p');
+      // textContent only: names are typed by other people
+      row.textContent = [
+        d.name || d.email || 'Account not opened since this update',
+        d.name ? d.email : '',
+        `⭐ ${Number(p.points) || 0} points · 🔥 ${Number(p.streak) || 0} streak`,
+        `🌱 ${words.filter(w => w.stage > 0).length} words planted · 🌻 ${words.filter(w => w.stage >= 3).length} in bloom · 💫 ${words.filter(w => w.difficult || w.missedCount >= 2).length} difficult`,
+        `Last saved ${new Date(d.at).toLocaleString()}`
+      ].filter(Boolean).join('\n');
+      list.appendChild(row);
+>>>>>>> 987c62e78879cf26a477c8a50cd1a482499157df
     });
   }
   const go = async () => {

@@ -227,6 +227,7 @@ header > div:first-child { padding-right: max(16px, calc(168px - (100vw - 1024px
 .account-out[hidden] ~ .account-admin { display: none; }
 .report p { white-space: pre-line; text-align: left; border-top: 2px solid #9ca3af55; padding: 8px 0; overflow-wrap: anywhere; }
 #toast-container { z-index: 90; }
+<<<<<<< HEAD
 
 /* ---------- Lesson screen: smaller plant, picture in the middle ---------- */
 body .buddy img, body [data-lesson] .buddy img { width: clamp(104px, 17vh, 160px); height: clamp(104px, 17vh, 160px); }
@@ -280,3 +281,5 @@ body .buddy img.as-card { border-radius: 24px; object-fit: cover; }
   #practice-card img.vpic.small { width: auto; height: min(17vh, 160px); max-width: 100%; }
   #practice-card [data-lesson].space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 10px; }
 }
+=======
+>>>>>>> 987c62e78879cf26a477c8a50cd1a482499157df

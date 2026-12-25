@@ -5,12 +5,15 @@ service cloud.firestore {
     match /progress/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
+<<<<<<< HEAD
     // the parent account may also read (not change) everyone's progress, for the report
     match /progress/{userId} {
       allow read: if request.auth != null
         && request.auth.token.email == 'gemini16114@gmail.com'
         && request.auth.token.email_verified == true;
     }
+=======
+>>>>>>> 987c62e78879cf26a477c8a50cd1a482499157df
     // your own pictures, one record each
     match /progress/{userId}/pics/{pic} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
