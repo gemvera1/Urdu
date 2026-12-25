@@ -1,5 +1,7 @@
-// Paste your Firebase web app settings between the braces, for example:
-// apiKey: '...', authDomain: '...', projectId: '...', appId: '...'
-// While this is empty the app works as before, with no login screen.
+// Firebase web app settings for Word Garden (safe to be public; the Firestore rules protect progress)
 WG.FIREBASE = {
+  apiKey: 'AIzaSyD-t-4_a_N_j_u8gAk1qBgCPGxg0vXRGeE',
+  authDomain: 'urdu-9d4a4.firebaseapp.com',
+  projectId: 'urdu-9d4a4',
+  appId: '1:544229641218:web:e39014551011e40707ab1b'
 };
