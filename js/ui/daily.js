@@ -31,13 +31,11 @@ const goal = () => (P().dailyMin || 20) * 60;
 const part = () => state().sec / goal();
 const minutes = () => Math.floor(state().sec / 60);
 // A ring that fills with minutes practised
-const ring = (done, size = 64) => {
-  const total = goal() / 60, n = done ? total : Math.min(total, minutes());
-  return `<div class="ring" style="--p:${n / total * 100}%;width:${size}px;height:${size}px"><b>${n}/${total}<br>min</b></div>`;
-};
+const pie = (done, size) => `<div class="pie" style="--p:${done ? 100 : Math.min(100, part() * 100)}%;width:${size}px;height:${size}px" role="img" aria-label="Lesson progress"></div>`;
+const ring = (done, size = 64) => pie(done, size);
 function paint() {
   const left = Math.max(0, goal() - state().sec);
-  $('session-counter').textContent = extra ? '📚 Chapter practice' : `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left`;
+  $('session-counter').innerHTML = extra ? '📚 Chapter practice' : pie(false, 56);
   $('session-progress-bar').style.width = Math.min(100, part() * 100) + '%';
 }
 function log() {
@@ -218,7 +216,7 @@ function story() {
 function end() {
   const d = state(), p = P();
   p.lessonDone = today(); phase = '🌟 Lesson complete';
-  screen(`<p class="text-2xl font-black">Shabash! You practised for ${minutes()} minutes. ⭐</p><p class="font-bold text-slate-600">${d.taught.length} new words · ${d.old.length} older words · ${p.words.filter(isHard).length} still to practise tomorrow</p>${button('home', 'Back to my garden', 'bg-garden-500 text-white')}`);
+  screen(`<p class="text-2xl font-black">Shabash! Your circle is full. ⭐</p><p class="font-bold text-slate-600">${d.taught.length} new words · ${d.old.length} older words · ${p.words.filter(isHard).length} still to practise tomorrow</p>${button('home', 'Back to my garden', 'bg-garden-500 text-white')}`);
   on('home', () => { window.exitSession(); window.switchTab('garden'); });
   WG.saveState(); WG.updateHeaderStats(); window.confetti && window.confetti({ particleCount: 120, spread: 90, disableForReducedMotion: true });
 }
@@ -238,7 +236,7 @@ function start() {
 function render() {
   const d = state(), done = P().lessonDone === today();
   card.innerHTML = `<div class="flex items-center gap-4">${ring(done, 84)}<div><p class="font-black text-lg text-slate-800">${done ? '🌟 Today’s lesson is done!' : '☀️ Today’s lesson'}</p>
-    <p class="text-sm font-bold text-slate-600">${P().dailyMin || 20} minutes: new words, games, hard words, reading</p></div></div>
+    <p class="text-sm font-bold text-slate-600">Turn the circle black: new words, games, hard words, reading</p></div></div>
     ${done ? '' : `<button class="btn-3d w-full py-3 rounded-2xl bg-garden-500 text-white font-black">${d.sec ? 'Continue' : 'Start'}</button>`}`;
   const b = card.querySelector('button');
   if (b) b.onclick = start;

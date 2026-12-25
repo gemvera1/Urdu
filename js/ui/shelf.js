@@ -1,18 +1,6 @@
 // Themes, chapter shelf and parent time report
 (function () {
 const el = (tag, cls, html) => { const n = document.createElement(tag); n.className = cls; n.innerHTML = html || ''; return n; };
-// Themes
-const THEMES = { calm: '🌿 Calm', night: '🌙 Night', sepia: '📜 Sepia', day: '☀️ Bright' };
-let theme = 'calm';
-try { theme = localStorage.getItem('wg-theme') || theme; } catch (e) {}
-const picker = el('select', 'theme-pick', Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join(''));
-picker.setAttribute('aria-label', 'Colour theme');
-picker.value = theme;
-const apply = t => { document.documentElement.dataset.theme = t; try { localStorage.setItem('wg-theme', t); } catch (e) {} };
-picker.onchange = () => apply(picker.value);
-apply(theme);
-document.querySelector('header').appendChild(picker);
-
 // Chapter shelf, grouped, with a clear choice for each chapter
 const GROUPS = [['📖 Stories and good manners', ['2', '3', '4', '6', '8', '9', '11', '18', '20', '24']],
   ['🎵 Poems', ['1', '7', '10', '17', '19', '22', '25']],

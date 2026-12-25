@@ -25,6 +25,7 @@ function apply() {
     root.style.setProperty('--accsoft', dark ? mix(0, .35) : mix(255, .16));
   }
   root.style.fontSize = SIZES[size][1] + '%';
+  root.style.colorScheme = dark ? 'dark' : 'only light';
 }
 const btn = document.createElement('button'), menu = document.createElement('div');
 btn.className = 'look-btn'; btn.textContent = '🎨'; btn.setAttribute('aria-label', 'Colours and text size');

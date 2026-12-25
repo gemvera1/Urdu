@@ -105,6 +105,8 @@ WG.cleanRomanForSpeech = function (text) {
    Urdu/Hindi voice → Urdu script. English voice → Roman.
    ========================================================== */
 WG.selectSpeechStrategy = function (urduText, romanText) {
+    // Some phone browsers list no voices: let the phone's own engine pick an Urdu one
+    if (!WG.refreshVoices().length) return { text: WG.cleanUrduForSpeech(urduText), lang: 'ur-PK', voice: null, rate: 0.82, pitch: 1.0 };
     const voices = WG.refreshVoices();
     const urduVoice = voices.find(v => /^ur([-_]|$)/i.test(v.lang)) || voices.find(v => /urdu/i.test(v.name));
     const hindiVoice = voices.find(v => /^hi([-_]|$)/i.test(v.lang)) || voices.find(v => /hindi/i.test(v.name));

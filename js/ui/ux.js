@@ -1,9 +1,5 @@
 // Small layout helpers for phones and tablets
 (function () {
-const header = document.querySelector('header'), picker = header.querySelector('.theme-pick');
-const sound = [...header.querySelectorAll('button')].find(b => /🔊|🔇/.test(b.textContent));
-if (picker && sound) sound.after(picker);
-
 const grid = document.getElementById('garden-grid');
 const more = document.createElement('button');
 more.className = 'more-words';

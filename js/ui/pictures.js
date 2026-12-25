@@ -45,6 +45,7 @@ WG.picHTML = function (w, cls) {
   const stem = WG.normalizeTargetKey(w.target || '');
   const n = MAP[key] || (STEMS.find(x => stem.startsWith(WG.normalizeTargetKey(x[0]))) || [])[1];
   if (n && n.startsWith('e:')) return `<div class="vemoji ${cls}">${n.slice(2)}</div>`;
+  if (!n && WG.LESSONS.some(l => l.icon === w.pic)) return '';
   if (!n) return `<div class="${cls === 'big' ? 'text-6xl' : 'text-4xl leading-none'}">${w.pic || '📖'}</div>`;
   const name = 'v' + n, src = (typeof IMG !== 'undefined' && IMG[name]) || 'img/' + name + '.webp';
   return `<img class="vpic ${cls}" src="${src}" alt="">`;
