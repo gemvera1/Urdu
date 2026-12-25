@@ -4,31 +4,18 @@ WG.packProgress = () => pack();
 WG.unpackProgress = d => unpack(d);
 const own = !!(WG.FIREBASE && WG.FIREBASE.apiKey);
 const online = !own && !!(window.claude && window.claude.use);
-let status = '📱 Saved on this device';
-WG.showSyncStatus = t => show(t);
 const badge = document.createElement('button');
-badge.type = 'button'; badge.className = 'account-btn';
-document.querySelector('header').appendChild(badge);
-const panel = document.createElement('div');
-panel.className = 'sheet hidden';
-document.body.appendChild(panel);
-const show = t => {
-  status = t;
-  badge.textContent = '👤 Account ' + (t.startsWith('☁️ Saved') ? '✅' : '');
-  const line = panel.querySelector('[data-status]');
-  if (line) line.textContent = t;
-};
-show(status);
+badge.type = 'button'; badge.className = 'account-btn'; badge.textContent = '🚪 Sign out';
+badge.style.margin = '0';
+// in the top bar, beside the stars and sound button
+document.getElementById('mute-toggle').parentElement.appendChild(badge);
+// only the "cannot sign out yet" message needs to interrupt him
+const show = t => { if (t.startsWith('Connect to the internet')) alert(t); };
+WG.showSyncStatus = show;
 badge.onclick = () => {
-  // checked on each tap: the Firebase settings load after this file
-  const own = !!(WG.FIREBASE && WG.FIREBASE.apiKey);
-  panel.innerHTML = `<div class="sheet-box"><b>👤 Account</b><p data-status></p>
-    ${own ? '<button data-a="out">🚪 Sign out</button>' : ''}<button data-a="close">Close</button></div>`;
-  panel.classList.remove('hidden');
-  show(status);
-  const out = panel.querySelector('[data-a=out]');
-  if (out) out.onclick = () => WG.signOut && WG.signOut();
-  panel.querySelector('[data-a=close]').onclick = () => panel.classList.add('hidden');
+  // not signed in (played without it): reload to get the sign-in window back
+  if (!WG.signOut) return location.reload();
+  if (confirm('Sign out of Word Garden?')) WG.signOut();
 };
 const KEEP = ['points', 'streak', 'badges', 'day', 'daily', 'history', 'lessonDone', 'dailyMin', 'selectedLesson', 'readingChapterId', 'lastActive'];
 const WORD = ['stage', 'streak', 'missedCount', 'difficult', 'nextReview', 'wrongHistory'];
