@@ -258,7 +258,8 @@ body img.hero-buddy { display: block; width: clamp(120px, 32vw, 170px); height: 
 
 /* ---------- Mascot cards and progress report ---------- */
 body .buddy img.as-card { border-radius: 24px; object-fit: cover; }
-.sheet-box.report { width: min(640px, 100%); text-align: left; }
+.sheet-box.report { width: min(640px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overscroll-behavior: contain; align-content: start; text-align: left; }
+.sheet-box.report > button { position: sticky; top: 0; z-index: 1; border: 2px solid #9ca3af; }
 .pr { text-align: left; min-width: 0; }
 .pr h3 { font-size: 18px; font-weight: 900; overflow-wrap: anywhere; }
 .pr h4 { font-weight: 900; margin: 12px 0 6px; }

@@ -94,7 +94,10 @@ WG.connectPics = async function (uid) {
     }
     redraw();
     for (const r of rows.values()) await upload(r);
-  } catch (e) { WG.showToast('Online pictures could not load. Check the Firebase rules.', 'warn'); }
+  } catch (e) {
+    WG.showToast(e.code === 'permission-denied' ? 'Online pictures are blocked. Publish the latest Firebase rules.'
+      : 'Online pictures could not load right now. They will be tried again next time.', 'warn');
+  }
 };
 
 window.addEventListener('load', () => {

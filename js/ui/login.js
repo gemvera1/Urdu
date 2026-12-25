@@ -180,10 +180,11 @@ const fresh = (() => {
   async function report() {
     const sheet = document.createElement('div');
     sheet.className = 'sheet';
-    sheet.innerHTML = '<div class="sheet-box report"><b>📊 Everyone’s progress</b><div>Loading…</div><button>Close</button></div>';
+    sheet.innerHTML = '<div class="sheet-box report"><button>✕ Close</button><b>📊 Everyone’s progress</b><div>Loading…</div></div>';
     document.body.appendChild(sheet);
     sheet.querySelector('button').onclick = () => sheet.remove();
-    const list = sheet.querySelector('div div');
+    sheet.onclick = e => { if (e.target === sheet) sheet.remove(); };
+    const list = sheet.querySelector('.sheet-box > div');
     let docs;
     try { docs = (await firebase.firestore().collection('progress').get({ source: 'server' })).docs; }
     catch (e) { list.textContent = 'Could not load. Check the internet and that the new rules are published.'; return; }

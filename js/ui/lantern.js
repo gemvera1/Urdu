@@ -6,6 +6,8 @@ const PIC = { happy: `img/happy.webp`, party: `img/party.webp`, think: `img/thin
   write: `img/write.webp`, angry: `img/angry.webp`, no: `img/no.webp`, zombie: `img/zombie.webp`, crash: `img/crash.webp`, puzzled: `img/puzzled.webp`,
   forgive: `img/forgive.webp`, hiding: `img/hiding.webp`, nervous: `img/nervous.webp`, shades: `img/shades.webp`, crossed: `img/crossed.webp`, tongue: `img/tongue.webp`, dance: `img/dance.webp`, jump: `img/jump.webp`, confused: `img/confused.webp`, sad: `img/sad.webp`, dizzy: `img/dizzy.webp`, sleepy: `img/sleepy.webp`, tease: `img/tease.webp`, smirk: `img/smirk.webp` };
 const SAY = {
+  tease: ['Hehe, noob! Try again. 😜'],
+  smirk: ['Noob move! You can beat it.'],
   forgive: ['All forgotten! What a comeback! 💚'],
   shades: ['Seven in a row! Too cool! 😎'],
   crossed: ['Fifteen in a row! Unstoppable!'],
@@ -44,7 +46,7 @@ function react(good) {
   row = good ? row + 1 : 0;
   miss = good ? 0 : miss + 1;
   const mood = !good
-    ? (miss === 1 ? 'confused' : miss === 2 ? pick(['sad', 'puzzled']) : miss === 3 ? 'dizzy' : 'crash')
+    ? (miss === 1 ? pick(['tease', 'smirk']) : miss === 2 ? pick(['confused', 'sad', 'puzzled']) : miss === 3 ? 'dizzy' : 'crash')
     : before >= 2 ? 'forgive' : row % 15 === 0 ? 'crossed' : row % 10 === 0 ? 'pro' : row % 7 === 0 ? 'shades'
     : row % 5 === 0 ? 'strong' : row % 3 === 0 ? 'proud' : pick(['party', 'party', 'dance', 'jump']);
   // a new section keeps its own greeting
