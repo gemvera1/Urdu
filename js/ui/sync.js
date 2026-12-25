@@ -4,7 +4,7 @@ WG.packProgress = () => pack();
 WG.unpackProgress = d => unpack(d);
 const own = !!(WG.FIREBASE && WG.FIREBASE.apiKey);
 const online = !own && !!(window.claude && window.claude.use);
-let status = own ? '☁️ Connecting…' : online ? '☁️ Connecting…' : '📱 This copy saves on this device only. It has no sign-in.';
+let status = '📱 Saved on this device';
 WG.showSyncStatus = t => show(t);
 const badge = document.createElement('button');
 badge.type = 'button'; badge.className = 'account-btn';
@@ -20,27 +20,12 @@ const show = t => {
 };
 show(status);
 badge.onclick = () => {
+  // checked on each tap: the Firebase settings load after this file
+  const own = !!(WG.FIREBASE && WG.FIREBASE.apiKey);
   panel.innerHTML = `<div class="sheet-box"><b>👤 Account</b><p data-status></p>
-    <p>${own ? 'Sign in with the same username on every device.' : online ? 'Your claude.ai sign-in is the login. Use the same account on the PC and the phone.' : 'Sign-in is not set up yet.'}</p>
-    ${own ? '<button data-a="out">🚪 Sign out</button>' : ''}
-    <p><b>Move progress by hand</b></p><textarea rows="4" placeholder="Progress code" aria-label="Progress code"></textarea>
-    <button data-a="copy">📤 Copy this device’s progress</button><button data-a="load">📥 Load the pasted code</button><button data-a="close">Close</button></div>`;
+    ${own ? '<button data-a="out">🚪 Sign out</button>' : ''}<button data-a="close">Close</button></div>`;
   panel.classList.remove('hidden');
   show(status);
-  const box = panel.querySelector('textarea');
-  panel.querySelector('[data-a=copy]').onclick = () => {
-    box.value = pack(); box.select();
-    const done = () => show('Copied. Paste it on the other device.');
-    if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(done, () => show('Select all the text and copy it.'));
-    else show('Select all the text and copy it.');
-  };
-  panel.querySelector('[data-a=load]').onclick = () => {
-    try {
-      unpack(box.value.trim()); WG.saveState();
-      WG.renderLessonPills(); WG.updateHeaderStats(); WG.renderGardenView();
-      show('Progress loaded ✔');
-    } catch (e) { show('That code is not complete. Copy it again.'); }
-  };
   const out = panel.querySelector('[data-a=out]');
   if (out) out.onclick = () => WG.signOut && WG.signOut();
   panel.querySelector('[data-a=close]').onclick = () => panel.classList.add('hidden');
