@@ -209,10 +209,17 @@ body .buddy img, body [data-lesson] .buddy img { width: 72px; height: 72px; max-
 @keyframes buddy-jump { 35% { transform: translateY(-14px) scale(1.12); } }
 @keyframes buddy-wiggle { 30% { transform: rotate(-12deg); } 70% { transform: rotate(12deg); } }
 @media (prefers-reduced-motion: reduce) { .buddy img { animation: none !important; } }
-.account-btn { padding: 6px 12px; border-radius: 12px; border: 2px solid #9ca3af; font-weight: 800; font-size: 13px; } .sheet-box textarea { width: 100%; border: 2px solid #9ca3af; border-radius: 10px; padding: 6px; }
+.account-btn { margin: 0 12px; padding: 6px 12px; border-radius: 12px; border: 2px solid #9ca3af; font-weight: 800; font-size: 13px; } .sheet-box textarea { width: 100%; border: 2px solid #9ca3af; border-radius: 10px; padding: 6px; }
 .login-gate { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: #1f2745; color: #1e293b; }
 .login-gate[hidden] { display: none; }
 .login-gate .sheet-box { gap: 8px; }
 .login-gate button:disabled, .login-gate input:disabled { opacity: .55; }
 .login-gate #lg-skip[hidden] { display: none; }
 .login-gate input { border: 2px solid #9ca3af; border-radius: 12px; padding: 12px; font-size: 16px; background: #fff !important; color: #1e293b !important; }
+.account-box { position: absolute; top: 10px; right: 12px; z-index: 5; display: grid; justify-items: end; gap: 4px; }
+.account-box .account-btn { margin: 0; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #fff; color: #1e293b; }
+.account-out { position: absolute; top: 100%; right: 0; margin-top: 4px; white-space: nowrap; padding: 10px 16px; border-radius: 12px; border: 2px solid #9ca3af; background: #fff; color: #1e293b; font-weight: 800; font-size: 14px; }
+.account-out[hidden] { display: none; }
+/* keep the header clear of the account button */
+header > div:first-child { padding-right: max(16px, calc(168px - (100vw - 1024px) / 2)); }
+@media (max-width: 639px) { header > div:first-child { padding-right: 16px; padding-top: 52px; } }

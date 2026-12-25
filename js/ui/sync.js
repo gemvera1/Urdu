@@ -4,19 +4,28 @@ WG.packProgress = () => pack();
 WG.unpackProgress = d => unpack(d);
 const own = !!(WG.FIREBASE && WG.FIREBASE.apiKey);
 const online = !own && !!(window.claude && window.claude.use);
-const badge = document.createElement('button');
-badge.type = 'button'; badge.className = 'account-btn'; badge.textContent = '🚪 Sign out';
-badge.style.margin = '0';
-// in the top bar, beside the stars and sound button
-document.getElementById('mute-toggle').parentElement.appendChild(badge);
+// account name in the top right corner; tapping it shows Sign out
+const box = document.createElement('div');
+box.className = 'account-box';
+box.innerHTML = '<button type="button" class="account-btn" aria-expanded="false"></button><button type="button" class="account-out" hidden>🚪 Sign out</button>';
+document.querySelector('header').appendChild(box);
+const [badge, out] = box.querySelectorAll('button');
+let signedIn = false;
+const open = yes => { out.hidden = !yes; badge.setAttribute('aria-expanded', String(yes)); };
+WG.showAccount = user => {
+  signedIn = !!user;
+  const name = user && (user.displayName || String(user.email || '').replace('@wordgarden.example', ''));
+  badge.textContent = user ? '👤 ' + (name || 'My account') : '👤 Sign in';
+  open(false);
+};
+WG.showAccount(null);
+// not signed in (played without it): reload to get the sign-in window back
+badge.onclick = () => signedIn ? open(out.hidden) : location.reload();
+out.onclick = () => { open(false); WG.signOut(); };
+document.addEventListener('click', e => { if (!box.contains(e.target)) open(false); });
 // only the "cannot sign out yet" message needs to interrupt him
 const show = t => { if (t.startsWith('Connect to the internet')) alert(t); };
 WG.showSyncStatus = show;
-badge.onclick = () => {
-  // not signed in (played without it): reload to get the sign-in window back
-  if (!WG.signOut) return location.reload();
-  if (confirm('Sign out of Word Garden?')) WG.signOut();
-};
 const KEEP = ['points', 'streak', 'badges', 'day', 'daily', 'history', 'lessonDone', 'dailyMin', 'selectedLesson', 'readingChapterId', 'lastActive'];
 const WORD = ['stage', 'streak', 'missedCount', 'difficult', 'nextReview', 'wrongHistory'];
 const key = w => WG.normalizeTargetKey(w.target);

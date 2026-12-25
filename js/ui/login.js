@@ -6,8 +6,6 @@ const gate = document.createElement('div');
 gate.className = 'login-gate';
 gate.innerHTML = `<div class="sheet-box"><p style="font-size:44px">🌻</p><b>Word Garden</b>
   <button data-p="google">Continue with Google</button>
-  <button data-p="microsoft">Continue with Microsoft</button>
-  <button data-p="apple">Continue with Apple</button>
   <p>or use email</p>
   <input id="lg-name" placeholder="Email or username" autocomplete="username" autocapitalize="none" aria-label="Email or username">
   <input id="lg-pass" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
@@ -112,6 +110,7 @@ const fresh = (() => {
   const auth = firebase.auth();
   auth.onAuthStateChanged(async user => {
     doc = null; uid = null;
+    WG.showAccount(user);
     if (!user) { gate.hidden = false; say(''); return; }
     uid = user.uid;
     doc = firebase.firestore().collection('progress').doc(uid);
@@ -137,9 +136,7 @@ const fresh = (() => {
     'auth/network-request-failed': 'No internet. Connect and try again.'
   }[e.code]);
   const providers = {
-    google: () => new firebase.auth.GoogleAuthProvider(),
-    microsoft: () => new firebase.auth.OAuthProvider('microsoft.com'),
-    apple: () => new firebase.auth.OAuthProvider('apple.com')
+    google: () => new firebase.auth.GoogleAuthProvider()
   };
   gate.querySelectorAll('[data-p]').forEach(btn => {
     btn.onclick = () => {
