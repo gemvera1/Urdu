@@ -82,20 +82,62 @@ window.deleteWord = function (id) {
     WG.showToast('Word removed 🗑', 'info');
 };
 
+// A parent's own photo for a word. Shrunk before saving so it can sync with his progress.
+function shrinkPhoto(file) {
+    return new Promise((ok, no) => {
+        const img = new Image(), url = URL.createObjectURL(file);
+        img.onload = () => {
+            const k = Math.min(1, 240 / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+            const g = c.getContext('2d');
+            g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+            g.drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(url);
+            ok(c.toDataURL('image/jpeg', 0.7));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); no(); };
+        img.src = url;
+    });
+}
+
 window.quickChangePic = function (id) {
-    const prof = WG.getActiveProfile();
-    const w = prof.words.find(x => x.id === id);
+    const w = WG.getActiveProfile().words.find(x => x.id === id);
     if (!w) return;
-    const newPic = prompt(`Change picture emoji for "${w.target}"?`, w.pic || '📖');
-    if (newPic === null) return;
-    const trimmed = newPic.trim();
-    if (!trimmed) return;
-    w.pic = trimmed;
-    WG.syncCurriculumAcrossProfiles();
-    WG.saveState();
-    window.renderWordLibrary();
-    WG.refreshCurrentView();
-    WG.showToast('Picture updated 🖼️', 'success');
+    const key = WG.normalizeTargetKey(w.target);
+    const son = WG.appState.profiles.son;
+    const done = message => {
+        WG.saveState();
+        window.renderWordLibrary();
+        WG.refreshCurrentView();
+        WG.showToast(message, 'success');
+    };
+    const sheet = document.createElement('div');
+    sheet.className = 'sheet';
+    sheet.innerHTML = `<div class="sheet-box"><b>Picture for <span class="urdu-text">${w.target}</span></b>
+        <input type="file" accept="image/*" hidden>
+        <button data-a="pick">📷 Choose a photo</button>
+        ${son.pics && son.pics[key] ? '<button data-a="remove">Remove my photo</button>' : ''}
+        <button data-a="close">Close</button></div>`;
+    document.body.appendChild(sheet);
+    const input = sheet.querySelector('input');
+    sheet.querySelector('[data-a=pick]').onclick = () => input.click();
+    sheet.querySelector('[data-a=close]').onclick = () => sheet.remove();
+    const remove = sheet.querySelector('[data-a=remove]');
+    if (remove) remove.onclick = () => { delete son.pics[key]; sheet.remove(); done('Photo removed'); };
+    input.onchange = async () => {
+        const file = input.files[0];
+        if (!file) return;
+        let data;
+        try { data = await shrinkPhoto(file); }
+        catch (e) { return WG.showToast('That file could not be read. Try a JPG or PNG.', 'warn'); }
+        const pics = { ...(son.pics || {}), [key]: data };
+        // the online save has a size limit, shared with his progress
+        if (Object.values(pics).join('').length > 600000) return WG.showToast('Photo space is full. Remove one first.', 'warn');
+        son.pics = pics;
+        sheet.remove();
+        done('Picture added 🖼️');
+    };
 };
 
 window.clearDifficultWord = function (id) {
@@ -139,7 +181,7 @@ window.renderWordLibrary = function () {
         return `
         <div class="p-3 rounded-2xl border-2 ${missed >= 2 ? 'border-rose-300 bg-rose-50/40' : 'border-cream-200 bg-cream-50/60'} flex items-center gap-3">
             <button onclick="quickChangePic('${w.id}')" title="Click to change picture"
-                    class="text-2xl shrink-0 p-1 rounded-lg hover:bg-cream-200">${w.pic || '📖'}</button>
+                    class="text-2xl shrink-0 p-1 rounded-lg hover:bg-cream-200">${(WG.appState.profiles.son.pics || {})[WG.normalizeTargetKey(w.target)] ? WG.picHTML(w, 'small') : (w.pic || '📖')}</button>
             <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                     <span class="urdu-text text-xl text-slate-800 leading-tight cursor-pointer hover:text-garden-700"
