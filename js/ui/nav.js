@@ -28,6 +28,7 @@ window.switchProfile = function (profileKey) {
     const targetKey = profileKey === 'parent' ? 'parent' : 'son';
     if (WG.appState.activeProfile === targetKey) return;
     WG.flushPoemDraft();
+    WG.endStudy();
     if (WG.session) window.exitSession();
     WG.appState.activeProfile = targetKey;
     WG.saveState();
@@ -38,6 +39,10 @@ window.switchProfile = function (profileKey) {
     WG.updateLessonContextLabels();
     WG.refreshCurrentView();
     const prof = WG.getActiveProfile();
+    if (WG.currentTab === 'poem') {
+        WG.beginStudy('reading');
+        WG.studyChapter(prof.readingChapterId);
+    }
     WG.showToast(`Switched to ${prof.emoji} ${prof.name}`, 'info');
 };
 
@@ -97,7 +102,13 @@ window.toggleMute = function () {
 };
 
 window.switchTab = function (tab) {
+    const changed = WG.currentTab !== tab;
+    if (changed) WG.endStudy();
     WG.currentTab = tab;
+    if (changed && tab === 'poem') {
+        WG.beginStudy('reading');
+        WG.studyChapter(WG.getActiveProfile().readingChapterId);
+    }
     const filter = document.getElementById('lesson-pills-bar');
     if (tab === 'garden' || tab === 'learn') {
         document.getElementById(tab === 'learn' ? 'practice-chapter-filter' : 'garden-chapter-filter').append(filter);

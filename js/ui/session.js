@@ -40,6 +40,7 @@ window.startSession = function (mode) {
     document.getElementById('session-lobby').classList.add('hidden');
     document.getElementById('session-complete').classList.add('hidden');
     document.getElementById('session-arena').classList.remove('hidden');
+    WG.beginStudy(mode);
     renderCurrentQuestion();
 };
 
@@ -60,10 +61,12 @@ window.startDifficultSession = function () {
     document.getElementById('session-lobby').classList.add('hidden');
     document.getElementById('session-complete').classList.add('hidden');
     document.getElementById('session-arena').classList.remove('hidden');
+    WG.beginStudy('difficult');
     renderCurrentQuestion();
 };
 
 window.exitSession = function () {
+    WG.endStudy();
     WG.stopPlayback();
     WG.session = null;
     document.getElementById('session-arena').classList.add('hidden');
@@ -316,6 +319,7 @@ function finishSession() {
     const s = WG.session;
     const prof = WG.getActiveProfile();
     const accuracy = s.total > 0 ? Math.round((s.correct / s.total) * 100) : 0;
+    WG.endStudy(true);
 
     document.getElementById('session-arena').classList.add('hidden');
     document.getElementById('session-complete').classList.remove('hidden');

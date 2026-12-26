@@ -47,12 +47,18 @@ function shelf() {
 
 // Parent view: how long the child actually practised
 const report = el('div', 'bg-white rounded-3xl p-5 border-2 border-cream-200 space-y-2');
+report.id = 'parent-progress-report';
+report.tabIndex = -1;
 document.getElementById('view-parent').prepend(report);
+document.getElementById('open-progress-report').onclick = () => {
+  window.switchTab('parent');
+  report.focus({ preventScroll: true });
+  report.scrollIntoView({ block: 'start' });
+};
 function time() {
+  if (WG.currentTab !== 'parent') return;
   report.replaceChildren(WG.progressCard(WG.appState.profiles.son, '📊 Progress report', 'What has been studied on this account'));
 }
-const oldTab = window.switchTab;
-window.switchTab = function () { oldTab.apply(this, arguments); time(); };
 const old = WG.updateHeaderStats;
 WG.updateHeaderStats = function () { old.apply(this, arguments); shelf(); time(); };
 })();

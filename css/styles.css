@@ -451,3 +451,16 @@ body:has(#view-poem:not(.hidden)) header { position: static; }
 @media (min-width: 960px) {
   .chapter-shelf .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
 }
+.study-history { margin-block: 1rem; }
+.study-history details { border: 1px solid var(--wg-border); border-radius: .65rem; margin-block: .45rem; }
+.study-history summary { cursor: pointer; padding: .65rem .8rem; }
+.study-history summary > * { display: inline-block; margin-inline-end: .65rem; }
+.study-history summary > span { color: var(--wg-muted); font-size: .85rem; }
+.study-session-body { padding: .1rem .8rem .8rem; }
+.study-session-body h5 { font-weight: 800; margin-block: .7rem .25rem; }
+.study-session-body p { margin-block: .25rem; }
+.study-word-list { display: flex; flex-wrap: wrap; gap: .35rem; }
+.study-word-list li { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: .38rem; border-radius: .5rem; padding-inline: .5rem; background: var(--wg-soft); max-width: 100%; overflow-wrap: anywhere; }
+.study-word-list .urdu-text { font-size: 1.18rem; }
+#parent-progress-report { scroll-margin-top: 12rem; }
+@media (max-width: 639px) { #parent-progress-report { scroll-margin-top: 1rem; } }

@@ -91,6 +91,7 @@ window.selectReadingChapter = function (chId) {
     const prof = WG.getActiveProfile();
     const id = String(chId);
     prof.readingChapterId = id;
+    WG.studyChapter(id);
 
     const fallback = (WG.DEFAULT_CHAPTER_READINGS && WG.DEFAULT_CHAPTER_READINGS[id]) || [];
     if (!prof.chapterReadings) prof.chapterReadings = {};
@@ -143,6 +144,7 @@ window.speakPoemLine = function (index) {
     if (!line) return;
     WG.startQueuedPlayback([line], {
         onLine: () => {
+            WG.studyChapter(chId, 'audio');
             WG.highlightVerse(index);
             WG.updatePlaybackStatus('Playing line ' + (index + 1));
         },
@@ -167,6 +169,7 @@ window.speakFullPoem = function () {
     }
     WG.startQueuedPlayback(lines, {
         onLine: (i) => {
+            WG.studyChapter(chId, 'audio');
             WG.highlightVerse(i);
             WG.updatePlaybackStatus(`Reading line ${i + 1} of ${lines.length}`);
         },

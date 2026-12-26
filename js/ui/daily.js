@@ -25,7 +25,9 @@ function state() {
   p.daily.right = p.daily.right || {};
   return p.daily;
 }
-const live = () => !!box()?.querySelector('[data-lesson]') && !$('view-learn').classList.contains('hidden');
+const live = () => !!box()?.querySelector('[data-lesson]') && !$('session-arena').classList.contains('hidden')
+  && !$('view-learn').classList.contains('hidden');
+const dailyFinished = () => /Lesson complete|Chapter done/.test(phase);
 const goal = () => Math.max(20, Number(P().dailyMin) || 20) * 60;
 const part = () => state().sec / goal();
 // A ring that fills with minutes practised
@@ -55,7 +57,9 @@ WG.track = function (w, result) {
   const h = WG.today(), k = w && WG.normalizeTargetKey(w.target);
   if (k) { h.seen = h.seen || []; if (!h.seen.includes(k)) h.seen.push(k); }
   if (result) h[result] = (h[result] || 0) + 1;
-  if (result === 'right' && k && w.stage > 0 && w.nextReview && WG.isDue(w)) {
+  const recalled = result === 'right' && k && w.stage > 0 && w.nextReview && WG.isDue(w);
+  WG.studyWord(w, result, recalled);
+  if (recalled) {
     h.recalled = h.recalled || {};
     h.recalled[k] = true;
   }
@@ -66,15 +70,18 @@ function log() {
 }
 // The timer only counts while the lesson is open and being used
 setInterval(() => {
-  if (document.hidden || Date.now() - last > 120000) return;
+  if (document.hidden || (Date.now() - last > 120000 && !WG.isPlaybackActive())) return;
   if (!live()) {
     // other practice and the reading page count as study time too
     if ((WG.session && !$('view-learn').classList.contains('hidden')) || WG.currentTab === 'poem') {
+      WG.studySecond(WG.currentTab === 'poem' ? 'reading' : 'practice');
       const h = WG.today(); h.other = (h.other || 0) + 1;
       if (h.other % 10 === 0) WG.saveState();
     }
     return;
   }
+  if (dailyFinished()) return;
+  WG.studySecond(box().querySelector('[data-line]') ? 'reading' : 'practice');
   if (extra) {
     const h = WG.today(); h.other = (h.other || 0) + 1;
   } else {
@@ -84,6 +91,7 @@ setInterval(() => {
 }, 1000);
 document.addEventListener('click', () => { last = Date.now(); }, true);
 document.addEventListener('scroll', () => { last = Date.now(); }, true);
+document.addEventListener('keydown', () => { last = Date.now(); }, true);
 const step = (n = 1) => { if (!extra) state().steps += n; log(); };
 
 // Games on the words met today, used whenever a step has time to spare
@@ -186,6 +194,7 @@ function show() {
   if (type === 'learn') {
     screen(`${WG.picHTML(w, 'big')}${big(w)}<p class="text-lg font-bold text-garden-700">${w.meaning}</p><p class="text-sm text-slate-500">Listen, then say it aloud three times.</p>
       <div class="flex justify-center gap-3">${button('hear', '🔊 Hear it')}${button('ok', 'I said it ➜', 'bg-garden-500 text-white')}</div>`);
+    WG.studyWord(w, 'introduced');
     on('hear', () => say(w)); on('ok', () => { WG.track(w); done(); }); say(w);
   } else if (type === 'read') {
     screen(`<p class="text-sm text-slate-500">Read this word aloud</p>${big(w)}${button('hear', '🔊 Check how it sounds')}
@@ -244,12 +253,13 @@ function build(w, done) {
   letters.forEach((l, i) => on('l' + i, b => {
     if (l !== letters[made.length]) { b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); return; }
     made += l; b.disabled = true; b.style.visibility = 'hidden'; $('made').textContent = made;
-    if (made.length === letters.length) { WG.track(w); WG.burst?.(); say(w); setTimeout(() => live() && done(), 900); }
+    if (made.length === letters.length) { WG.track(w); WG.studyWord(w, 'built'); WG.burst?.(); say(w); setTimeout(() => live() && done(), 900); }
   }));
 }
 function finishExtra() {
   extra = false; phase = '📚 Chapter done';
-  screen(`<p class="text-2xl font-black">Well done!</p>${button('home', 'Back to my garden', 'bg-garden-500 text-white')}`);
+  WG.endStudy(true);
+  screen(`${WG.mascotButton('proud', 'celebrate', 'Celebrate together')}<p class="text-2xl font-black">Well done!</p>${button('home', 'Back to my garden', 'bg-garden-500 text-white')}`);
   box().querySelector('[data-mascot-action=celebrate]').onclick = e => WG.playMascot(e.currentTarget, 'dance');
   on('home', () => { window.exitSession(); window.switchTab('garden'); });
 }
@@ -258,17 +268,21 @@ WG.practiseChapter = function (id) {
   if (!ids.length) return WG.showToast('No practice words in this chapter yet', 'info');
   open();
   extra = true; phase = '📚 Chapter practice';
+  WG.beginStudy('chapter');
+  WG.studyChapter(id, 'practised');
   q = [...ids.map(i => ['learn', i]), ['match', ids.slice(0, 3)], ...mix(ids).map(i => ['balloon', i]), ...mix(ids).map(i => ['build', i])];
   show();
 };
 function story() {
   const p = P(), id = p.readingChapterId, lines = p.chapterReadings[id] || [];
+  WG.studyChapter(id);
   screen(`<p class="text-sm text-slate-500">Read aloud. Tap any word that is hard.</p>
     <div class="space-y-3 text-right" lang="ur" dir="rtl">${lines.map((l, n) => `<p class="urdu-text text-2xl leading-loose" data-line="${n}">${WG.readingWordButtons(l.urdu)}</p>`).join('')}</div>
     ${button('next', 'I finished reading ➜', 'bg-garden-500 text-white')}`);
   lockForReading(box().querySelector('[data-a="next"]'));
   on('next', b => {
     if (b.classList.contains('locked')) return WG.mascot?.('read', 'Keep reading with me. Tap a word if you need help.');
+    WG.studyChapter(id, 'completed');
     // the next reading turn moves on to the following chapter
     const ids = WG.LESSONS.map(l => l.id).filter(i => (p.chapterReadings[i] || []).length);
     p.readingChapterId = ids[(ids.indexOf(id) + 1) % ids.length];
@@ -299,6 +313,7 @@ function lockForReading(btn) {
 function end() {
   const d = state(), p = P();
   p.lessonDone = today(); phase = '🌟 Lesson complete';
+  WG.endStudy(true);
   screen(`${WG.mascotButton('proud', 'celebrate', 'Celebrate together')}<p class="text-2xl font-black">Shabash! Lesson complete! ⭐</p><p class="font-bold text-slate-600">${d.taught.length} new words · ${d.old.length} older words · ${p.words.filter(isHard).length} still to practise tomorrow</p>${button('home', 'Back to my garden', 'bg-garden-500 text-white')}`);
   on('home', () => { window.exitSession(); window.switchTab('garden'); });
   WG.saveState(); WG.updateHeaderStats();
@@ -310,6 +325,7 @@ function open() {
 }
 function start() {
   open(); extra = false;
+  WG.beginStudy('daily');
   const d = state();
   // words introduced but not yet practised come back after a break
   const owed = d.taught.filter(id => word(id) && !(word(id).stage > 0) && !isHard(word(id)));

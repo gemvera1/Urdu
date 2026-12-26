@@ -8,6 +8,7 @@ WG.speakPoemWord = function (raw) {
   if (!key || !/\p{Script=Arabic}/u.test(key)) return started;
   const p = WG.getActiveProfile();
   let w = p.words.find(x => WG.normalizeTargetKey(x.target) === key);
+  WG.studyWord(w || { target }, 'assisted');
   if (w && w.difficult) return started;
   if (!w) {
     w = { id: 'custom-tap-' + Date.now(), lessonId: String(p.readingChapterId), target, translit: '', meaning: '', freq: 2, pic: '👆', mem: '', lang: 'ur-PK', stage: 0, streak: 0, missedCount: 0, wrongHistory: [], nextReview: Date.now(), createdAt: Date.now() };
