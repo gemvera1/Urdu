@@ -30,18 +30,20 @@
 
   WG.renderWordQuiz = function (root, { word, pool, pickUrdu = false, balloon = false, hear, coach, answer, advance }) {
     const choices = makeChoices(word, pool, pickUrdu);
+    const hintLabel = pickUrdu ? 'Show Urdu' : 'Show meaning';
     root.innerHTML = `
       <section class="word-quiz">
+        <div class="quiz-tools">
+          <button type="button" class="wg-secondary quiz-hear" aria-label="Hear the word" title="Hear the word"><span aria-hidden="true">🔊</span></button>
+          <button type="button" class="wg-secondary quiz-reveal" aria-label="${hintLabel}" title="${hintLabel}" aria-expanded="false" aria-controls="quiz-hint"><span aria-hidden="true">💡</span></button>
+          <button type="button" class="wg-primary quiz-continue" aria-label="Continue" title="Continue" disabled><span aria-hidden="true">→</span></button>
+        </div>
         <div class="quiz-art"><div class="quiz-picture">${WG.picHTML(word, 'small') || '📖'}</div><div class="quiz-mascot"></div></div>
         <h2 class="quiz-prompt" tabindex="-1"></h2>
-        <div class="quiz-tools">
-          <button type="button" class="wg-secondary quiz-hear">Hear the word</button>
-          <button type="button" class="wg-secondary quiz-reveal" aria-expanded="false" aria-controls="quiz-hint">${pickUrdu ? 'Show Urdu' : 'Show meaning'}</button>
-        </div>
         <div id="quiz-hint" class="quiz-hint" hidden></div>
         <p id="quiz-instruction" class="quiz-instruction">${pickUrdu ? 'Choose the Urdu word' : 'What does this word mean?'}</p>
         <div class="quiz-options" role="group" aria-labelledby="quiz-instruction"></div>
-        <div class="quiz-footer"><p role="status" class="quiz-status"></p><button type="button" class="wg-primary quiz-continue" disabled>Continue</button></div>
+        <p role="status" class="quiz-status"></p>
       </section>`;
     const prompt = root.querySelector('.quiz-prompt');
     prompt.textContent = pickUrdu ? word.meaning : word.target;
@@ -74,13 +76,15 @@
       const opening = hint.hidden;
       hint.hidden = !opening;
       reveal.setAttribute('aria-expanded', String(opening));
-      reveal.textContent = opening ? 'Hide hint' : pickUrdu ? 'Show Urdu' : 'Show meaning';
+      const label = opening ? 'Hide hint' : hintLabel;
+      reveal.setAttribute('aria-label', label);
+      reveal.title = label;
       if (opening) WG.studyWord(word, 'assisted');
     };
 
     const options = root.querySelector('.quiz-options');
     if (balloon) options.classList.add('quiz-balloon-options');
-    const footerStatus = root.querySelector('.quiz-status');
+    const status = root.querySelector('.quiz-status');
     const forward = root.querySelector('.quiz-continue');
     const buttons = choices.map((choice, index) => {
       const button = document.createElement('button');
@@ -100,7 +104,7 @@
           } else if (i === index) option.dataset.result = 'missed';
         });
         if (missed) buddy.setAttribute('aria-label', 'Hear the answer with your garden buddy');
-        footerStatus.textContent = missed ? 'The correct answer is marked ✓.' : 'Shabash! Correct.';
+        status.textContent = missed ? 'The correct answer is marked ✓.' : 'Shabash! Correct.';
         forward.disabled = false;
         answer(choices[index].correct, choices[index].text);
         if (document.activeElement === button || document.activeElement === document.body) forward.focus({ preventScroll: true });
