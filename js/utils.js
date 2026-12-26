@@ -57,6 +57,7 @@ WG.showToast = function (msg, type = 'info') {
 };
 
 WG.playTone = function (kind) {
+    if (document.documentElement.hasAttribute('data-quiet-practice')) return;
     if (WG.appState.muted) return;
     try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;

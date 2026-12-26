@@ -13,6 +13,7 @@
 
     const icon = document.getElementById('mute-icon');
     if (icon) icon.textContent = WG.appState.muted ? '🔇' : '🔊';
+    document.getElementById('mute-toggle')?.setAttribute('aria-pressed', String(WG.appState.muted));
 
     WG.renderProfileSwitcherUI();
     WG.renderFreqToggleUI();
@@ -21,8 +22,6 @@
     WG.updateHeaderStats();
 
     window.switchTab('garden');
-    WG.renderPoemView();
-    window.renderWordLibrary();
 
     if (!('speechSynthesis' in window)) {
         console.warn('WordGarden: speechSynthesis not available — pronunciation will be silent.');

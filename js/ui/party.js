@@ -7,6 +7,7 @@ let canvas, ctx, bits = [], running = false;
 
 // Own confetti, so it also works offline
 window.confetti = function (o = {}) {
+  if (W.reducedMotion?.() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if (!canvas) {
     canvas = document.createElement('canvas');
     canvas.className = 'confetti-layer';
@@ -19,7 +20,7 @@ window.confetti = function (o = {}) {
   for (let i = 0; i < (o.particleCount || 50); i++) {
     const a = ((o.angle ?? 90) + rand(-spread / 2, spread / 2)) * Math.PI / 180, v = speed * rand(.4, 1);
     bits.push({ x, y, vx: Math.cos(a) * v * .55, vy: -Math.sin(a) * v * .55, s: rand(6, 12), r: rand(0, 6), vr: rand(-.3, .3),
-      c: COLORS[i % COLORS.length], life: rand(90, 170) });
+      c: COLORS[i % COLORS.length], life: rand(32, 65) });
   }
   if (bits.length > 900) bits = bits.slice(-900);
   if (running) return;
@@ -50,9 +51,19 @@ function blast() {
     window.confetti({ particleCount: 110, angle: 115, spread: 60, startVelocity: 55, origin: { x: 1, y: .9 } });
     window.confetti({ particleCount: 130, spread: 160, startVelocity: 45, origin: { y: .35 } });
   };
-  [0, 500, 1100, 1800].forEach(t => setTimeout(fire, t));
+  fire();
 }
 
+W.mascotButton = (mood, action, label) =>
+  `<button type="button" class="mascot-action" data-mascot-action="${action}" aria-label="${label}"><img src="img/${mood}.webp" alt="" width="64" height="64"><span>${label}</span></button>`;
+W.playMascot = (button, mood) => {
+  const img = button.querySelector('img');
+  const rest = img.getAttribute('src');
+  if (button.classList.contains('playing')) return;
+  img.src = 'img/' + mood + '.webp';
+  button.classList.add('playing');
+  button.mascotTimer = setTimeout(() => { img.src = rest; button.classList.remove('playing'); }, 1400);
+};
 const CHEERS = ['dance', 'jump', 'jet', 'pro', 'clown', 'master', 'cool', 'kind', 'gem'];
 let turn = 0, box = null;
 const waiting = [];

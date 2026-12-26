@@ -51,14 +51,10 @@ WG.renderProfileSwitcherUI = function () {
     };
     toggle('profile-switcher-box', unlocked, true);
     toggle('freq-filter-box', unlocked, true);
+    toggle('header-filters', unlocked, true);
     toggle('parent-mode-banner', unlocked, false);
     toggle('parent-poem-editor-box', unlocked, false);
     toggle('toggle-poem-translit', unlocked, false);
-    const parentNavBtn = document.getElementById('nav-parent');
-    if (parentNavBtn) {
-        parentNavBtn.classList.toggle('hidden', !unlocked);
-        parentNavBtn.classList.toggle('sm:flex', unlocked);
-    }
     const modeBtn = document.getElementById('parent-mode-toggle-btn');
     if (modeBtn) {
         modeBtn.textContent = unlocked ? '🔓 Exit Parent Tools' : '🔒 Parent Tools';
@@ -80,10 +76,10 @@ WG.renderProfileSwitcherUI = function () {
 WG.updateHeaderStats = function () {
     const prof = WG.getActiveProfile();
     const pointsEl = document.getElementById('header-points');
-    const streakEl = document.getElementById('header-streak');
+    const practiceDays = document.getElementById('header-practice-days');
     const diffCountEl = document.getElementById('nav-difficult-count');
     if (pointsEl) pointsEl.textContent = prof.points || 0;
-    if (streakEl) streakEl.textContent = prof.streak || 0;
+    if (practiceDays) practiceDays.textContent = `${WG.practiceDays(prof.history)} of 7 days`;
     if (WG.checkBadges) WG.checkBadges();
     if (diffCountEl) {
         const difficult = (prof.words || []).filter(w => (w.missedCount || 0) >= 2 || w.difficult === true);
@@ -93,13 +89,20 @@ WG.updateHeaderStats = function () {
 
 window.toggleMute = function () {
     WG.appState.muted = !WG.appState.muted;
+    if (WG.appState.muted) window.stopPoemReading();
     WG.saveState();
     const icon = document.getElementById('mute-icon');
     if (icon) icon.textContent = WG.appState.muted ? '🔇' : '🔊';
+    document.getElementById('mute-toggle')?.setAttribute('aria-pressed', String(WG.appState.muted));
 };
 
 window.switchTab = function (tab) {
     WG.currentTab = tab;
+    const filter = document.getElementById('lesson-pills-bar');
+    if (tab === 'garden' || tab === 'learn') {
+        document.getElementById(tab === 'learn' ? 'practice-chapter-filter' : 'garden-chapter-filter').append(filter);
+        WG.renderLessonPills();
+    }
     ['garden', 'difficult', 'learn', 'parent', 'poem'].forEach(t => {
         const el = document.getElementById('view-' + t);
         if (el) el.classList.toggle('hidden', t !== tab);
@@ -107,9 +110,11 @@ window.switchTab = function (tab) {
     document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.classList.remove('bg-white', 'text-garden-700', 'shadow-sm');
         btn.classList.add('text-slate-600');
+        btn.removeAttribute('aria-current');
     });
-    const active = document.getElementById('nav-' + tab);
+    const active = document.getElementById('nav-' + (tab === 'difficult' ? 'learn' : tab));
     if (active) {
+        active.setAttribute('aria-current', 'page');
         active.classList.remove('text-slate-600');
         active.classList.add('bg-white', 'text-garden-700', 'shadow-sm');
     }
@@ -137,8 +142,13 @@ WG.renderLessonPills = function () {
         btn.className = active
             ? 'px-3 py-1.5 rounded-xl text-xs font-display font-extrabold whitespace-nowrap bg-garden-600 text-white shadow-sm transition-all'
             : 'px-3 py-1.5 rounded-xl text-xs font-display font-extrabold whitespace-nowrap bg-white text-slate-600 border border-cream-200 hover:bg-cream-100 transition-all';
-        btn.innerHTML = `<span class="mr-1">${lesson.icon}</span><span class="urdu-text">${lesson.urduTitle}</span>`;
+        btn.innerHTML = `<span class="mr-1">${lesson.icon}</span><span class="urdu-text" lang="ur" dir="rtl">${lesson.urduTitle}</span>`;
         btn.onclick = () => {
+            if (WG.currentTab === 'poem' && lesson.id !== 'all') {
+                window.selectReadingChapter(lesson.id);
+                WG.updateLessonContextLabels();
+                return;
+            }
             prof.selectedLesson = lesson.id;
             if (lesson.id !== 'all') {
                 prof.readingChapterId = String(lesson.id);

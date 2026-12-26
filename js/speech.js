@@ -1,285 +1,169 @@
 window.WG = window.WG || {};
 
-WG.cachedVoices = [];
-
 WG.refreshVoices = function () {
-    if (!('speechSynthesis' in window)) return [];
     try {
-        const v = window.speechSynthesis.getVoices();
-        if (v && v.length) WG.cachedVoices = v;
-    } catch (e) {}
-    return WG.cachedVoices;
+        return window.speechSynthesis?.getVoices() || [];
+    } catch {
+        return [];
+    }
 };
 
-if ('speechSynthesis' in window) {
-    WG.refreshVoices();
-    window.speechSynthesis.onvoiceschanged = WG.refreshVoices;
-}
-
-/* ==========================================================
-   URDU SCRIPT CLEANING (used with real Urdu voices)
-   ========================================================== */
 WG.cleanUrduForSpeech = function (text) {
-    let s = String(text || '');
-    s = s.replace(/ﷺ/g, ' صلی اللہ علیہ وسلم ');
-    s = s.replace(/ؓ/g, ' رضی اللہ عنہ ');
-    s = s.replace(/ؑ/g, ' علیہ السلام ');
-    s = s.replace(/ﷲ/g, ' اللہ ');
-    s = s.replace(/خَاتَمُ\s*النَّبِیّٖن|خاتم\s*النبیین/g, 'خاتم النبیین');
-    s = s.replace(/رَسُولُ\s*اللہِ|رسول\s*اللہ/g, 'رسول اللہ');
-    s = s.replace(/صَلَّی\s*اللہُ\s*عَلَیْہِ\s*وَعَلٰی\s*اٰلِہٖ\s*وَاَصْحَابِہٖ\s*وَسَلَّمَ/g, 'صلی اللہ علیہ وسلم');
-    s = s.replace(/صلی\s*اللہ\s*علیہ\s*و\s*علی\s*آلہ\s*واصحابہ\s*وسلم/g, 'صلی اللہ علیہ وسلم');
-    s = s.replace(/رضی\s*اللہ\s*تعالیٰ\s*عنہ|رَضِیَ\s*اللہُ\s*تَعَالٰی\s*عَنْہُ/g, 'رضی اللہ تعالی عنہ');
-    s = s.replace(/عَلَیْہِ\s*السَّلَام|علیہ\s*السلام/g, 'علیہ السلام');
-    s = s.replace(/\([^)]*\)/g, ' ');
-    if (s.includes('/')) {
-        const parts = s.split('/').map(p => p.trim()).filter(Boolean);
-        if (parts.length > 1 && parts.every(p => p.length <= 15)) s = parts[0];
-        else s = parts.join(' ، ');
-    }
-    s = s.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '');
-    s = s.replace(/[“”"'’‘]/g, ' ');
-    return s.replace(/\s+/g, ' ').trim();
+    return String(text || '').normalize('NFC')
+        .replace(/ﷺ/g, ' صلی اللہ علیہ وسلم ')
+        .replace(/ؓ/g, ' رضی اللہ عنہ ')
+        .replace(/ؑ/g, ' علیہ السلام ')
+        .replace(/ﷲ/g, 'اللہ')
+        .replace(/[/]/g, '، ')
+        .replace(/\s+/g, ' ').trim();
 };
 
-/* ==========================================================
-   ROMAN CLEANING — English voice reads this naturally
-   Includes the -ay → -aye fix
-   ========================================================== */
-WG.cleanRomanForSpeech = function (text) {
-    let s = String(text || '');
-    s = s.replace(/\b\(SAW\)\b|\bSAW\b/g, ' sallallahu alaihi wasallam ');
-    s = s.replace(/\b\(RA\)\b|\bRA\b/g, ' raziallahu anhu ');
-    s = s.replace(/\b\(AS\)\b|\bAS\b/g, ' alaihis salam ');
-    s = s.replace(/Khatam-un-Nabiyyeen|Khatam-un-Nabiyyin/gi, 'Khatam un Nabiyyeen');
-    s = s.replace(/Rasool\s+Ullah/gi, 'Rasoolullah');
-    s = s.replace(/\bmizaj\b/gi, 'mizaaj');
-    s = s.replace(/\bmaza\b/gi, 'mazaa');
-    s = s.replace(/\bthe\b/gi, 'thay');
-    s = s.replace(/\bke\b/gi, 'kay');
-    s = s.replace(/\bse\b/gi, 'say');
-    s = s.replace(/\bne\b/gi, 'nay');
-    s = s.replace(/\bwoh\b/gi, 'wo');
-    s = s.replace(/\bbohat\b/gi, 'bohot');
-    s = s.replace(/\bchiriya\s+ghar\b/gi, 'chidiya ghar');
-    s = s.replace(/\bchiriya-ghar\b/gi, 'chidiya ghar');
-    s = s.replace(/\bmachhliyan\b/gi, 'machliyan');
-    s = s.replace(/\bmachhli\b/gi, 'machli');
-    s = s.replace(/\bhuye\b/gi, 'huay');
-    s = s.replace(/\bsaare\b/gi, 'saaray');
-    s = s.replace(/\btaare\b/gi, 'taaray');
-    s = s.replace(/\bchaand\b/gi, 'chand');
-    s = s.replace(/\bsajde\b/gi, 'sajday');
-    s = s.replace(/\bnawase\b/gi, 'nawasay');
-    s = s.replace(/\bliye\b/gi, 'liyay');
-    s = s.replace(/\bdiye\b/gi, 'diyay');
-    s = s.replace(/\bkiye\b/gi, 'kiyay');
-    s = s.replace(/\bkarte\b/gi, 'kartay');
-    s = s.replace(/\bmilte\b/gi, 'miltay');
-    s = s.replace(/\brahe\b/gi, 'rahay');
-    s = s.replace(/\bfarmate\b/gi, 'farmatay');
-    s = s.replace(/\bdete\b/gi, 'detay');
-    s = s.replace(/\bdekhte\b/gi, 'dekhtay');
-    s = s.replace(/\bbanaye\b/gi, 'banaaye');
-    s = s.replace(/\bbasai\b/gi, 'basaai');
-    s = s.replace(/\bbanai\b/gi, 'banaai');
-    s = s.replace(/\buse\b/gi, 'usay');
-    s = s.replace(/\bbache\b/gi, 'bachay');
-    s = s.replace(/\bapne\b/gi, 'apnay');
+// Reuse the media element across chapter lines after the initial tap.
+let urduPlayer;
 
-    // ⭐ Fix trailing "-ay" so English voice reads "aye" (rhymes with "day")
-    s = s.replace(/\b([A-Za-z]+)ay\b/gi, '$1aye');
-
-    if (s.includes('/')) {
-        const parts = s.split('/').map(p => p.trim()).filter(Boolean);
-        if (parts.length > 1 && parts.every(p => p.length <= 15)) s = parts[0];
-        else s = parts.join(', ');
-    }
-    s = s.replace(/\(([^)]*)\)/g, ', $1,');
-    s = s.replace(/["“”'’‘]/g, ' ');
-    return s.replace(/\s+/g, ' ').trim();
-};
-
-/* ==========================================================
-   SPEECH STRATEGY
-   Urdu/Hindi voice → Urdu script. English voice → Roman.
-   ========================================================== */
-WG.selectSpeechStrategy = function (urduText, romanText) {
-    // Some phone browsers list no voices: let the phone's own engine pick an Urdu one
-    if (!WG.refreshVoices().length) return { text: WG.cleanUrduForSpeech(urduText), lang: 'ur-PK', voice: null, rate: 0.82, pitch: 1.0 };
-    const voices = WG.refreshVoices();
-    const urduVoice = voices.find(v => /^ur([-_]|$)/i.test(v.lang)) || voices.find(v => /urdu/i.test(v.name));
-    const hindiVoice = voices.find(v => /^hi([-_]|$)/i.test(v.lang)) || voices.find(v => /hindi/i.test(v.name));
-    const enInVoice = voices.find(v => /^en-IN/i.test(v.lang));
-    const enVoice = voices.find(v => /^en/i.test(v.lang));
-
-    const hasRoman = Boolean(romanText && String(romanText).trim());
-    const autoRoman = hasRoman ? String(romanText).trim() : WG.autoTransliterateUrdu(urduText);
-
-    if (urduVoice) {
-        return { text: WG.cleanUrduForSpeech(urduText), lang: urduVoice.lang || 'ur-PK', voice: urduVoice, rate: 0.82, pitch: 1.0 };
-    }
-    if (hindiVoice) {
-        return { text: WG.cleanRomanForSpeech(autoRoman), lang: hindiVoice.lang || 'hi-IN', voice: hindiVoice, rate: 0.84, pitch: 1.0 };
-    }
-    return {
-        text: WG.cleanRomanForSpeech(autoRoman),
-        lang: enInVoice ? 'en-IN' : (enVoice ? enVoice.lang : 'en-US'),
-        voice: enInVoice || enVoice || null,
-        rate: 0.84, pitch: 1.0
-    };
-};
-
-/* ==========================================================
-   SPEAK — single word
-   ========================================================== */
-WG.speakUrdu = function (urduText, romanText) {
-    if (WG.appState.muted || !('speechSynthesis' in window)) return;
-    try {
-        window.speechSynthesis.cancel();
-        WG.playback = null;
-        const strategy = WG.selectSpeechStrategy(urduText, romanText);
-        const utter = new SpeechSynthesisUtterance(strategy.text);
-        if (strategy.lang) utter.lang = strategy.lang;
-        if (strategy.voice) utter.voice = strategy.voice;
-        utter.rate = strategy.rate;
-        utter.pitch = strategy.pitch;
-        window.speechSynthesis.speak(utter);
-    } catch (e) {}
-};
-
-/* ==========================================================
-   SPEAK WORD + MEANING
-   ========================================================== */
-WG.speakWordWithMeaning = function (urduText, romanText, meaning) {
-    if (WG.appState.muted || !('speechSynthesis' in window)) return;
-    try {
-        window.speechSynthesis.cancel();
-        WG.playback = null;
-        const strategy = WG.selectSpeechStrategy(urduText, romanText);
-        const utter1 = new SpeechSynthesisUtterance(strategy.text);
-        if (strategy.lang) utter1.lang = strategy.lang;
-        if (strategy.voice) utter1.voice = strategy.voice;
-        utter1.rate = strategy.rate;
-        utter1.pitch = strategy.pitch;
-
-        const utter2 = new SpeechSynthesisUtterance(' means ' + meaning);
-        utter2.lang = 'en-US';
-        utter2.rate = 0.95;
-
-        window.speechSynthesis.speak(utter1);
-        window.speechSynthesis.speak(utter2);
-    } catch (e) {}
-};
-
-/* ==========================================================
-   QUEUED PLAYBACK — Read Aloud with pause / stop
-   ========================================================== */
-WG.playback = null;
-
-WG.startQueuedPlayback = function (lines, options) {
-    if (!('speechSynthesis' in window)) {
-        WG.showToast('Speech not supported in this browser', 'warn');
-        return;
-    }
-    if (WG.appState.muted) {
-        WG.showToast('Sound is muted — unmute to hear reading', 'warn');
-        return;
-    }
-    if (!lines || !lines.length) return;
-
-    window.speechSynthesis.cancel();
-
-    const opts = options || {};
-    WG.playback = {
-        lines: lines,
-        index: 0,
-        paused: false,
-        onLine: opts.onLine || null,
-        onEnd: opts.onEnd || null
-    };
-
-    const speakNext = () => {
-        const pb = WG.playback;
-        if (!pb) return;
-        if (pb.paused) return;
-        if (pb.index >= pb.lines.length) {
-            const cb = pb.onEnd;
-            WG.playback = null;
-            if (cb) cb();
-            return;
-        }
-        const line = pb.lines[pb.index];
-        if (pb.onLine) pb.onLine(pb.index, line);
-
-        const strategy = WG.selectSpeechStrategy(line.urdu, line.translit);
-        const utter = new SpeechSynthesisUtterance(strategy.text);
-        if (strategy.lang) utter.lang = strategy.lang;
-        if (strategy.voice) utter.voice = strategy.voice;
-        utter.rate = strategy.rate;
-        utter.pitch = strategy.pitch;
-
-        utter.onend = () => {
-            if (!WG.playback) return;
-            if (WG.playback.paused) return;
-            WG.playback.index++;
-            speakNext();
-        };
-        utter.onerror = () => {
-            if (!WG.playback) return;
-            WG.playback.index++;
-            speakNext();
-        };
-
-        setTimeout(() => {
-            if (!WG.playback || WG.playback.paused) return;
-            window.speechSynthesis.speak(utter);
-        }, 220);
-    };
-
-    speakNext();
-};
-
-WG.pausePlayback = function () {
-    if (!WG.playback) return;
-    WG.playback.paused = true;
-    if (!window.speechSynthesis.paused) window.speechSynthesis.pause();
-};
-
-WG.resumePlayback = function () {
-    if (!WG.playback) return;
-    WG.playback.paused = false;
-    if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
-    } else {
-        const lines = WG.playback.lines;
-        const index = WG.playback.index;
-        WG.startQueuedPlayback(lines.slice(index), {
-            onLine: (i, l) => {
-                if (WG.playback && WG.playback.onLine) WG.playback.onLine(index + i, l);
-            },
-            onEnd: () => {
-                if (WG.playback && WG.playback.onEnd) WG.playback.onEnd();
-                WG.playback = null;
-            }
-        });
-    }
+WG.urduAudioKey = function (text) {
+    return WG.cleanUrduForSpeech(text).replace(/^[\p{P}]+|[\p{P}]+$/gu, '').trim();
 };
 
 WG.stopPlayback = function () {
     WG.playback = null;
-    try { window.speechSynthesis.cancel(); } catch (e) {}
+    if (urduPlayer) {
+        urduPlayer.onended = null;
+        urduPlayer.onerror = null;
+        urduPlayer.pause();
+    }
+    window.speechSynthesis?.cancel();
+};
+
+WG.startQueuedPlayback = function (lines, options = {}) {
+    WG.stopPlayback();
+    if (!lines?.length) return false;
+
+    const fail = message => {
+        options.onError?.(message);
+        WG.showToast(message, 'warn');
+        return false;
+    };
+    if (WG.appState.muted) return fail('Sound is muted. Tap the speaker to unmute.');
+
+    const synth = window.speechSynthesis;
+    const voices = WG.refreshVoices().filter(v => /^ur(?:[-_]|$)/i.test(v.lang));
+    const voice = voices.find(v => /^ur[-_]PK$/i.test(v.lang)) || voices[0];
+    const playback = { index: 0, paused: false };
+    WG.playback = playback;
+
+    function next() {
+        if (WG.playback !== playback || playback.paused) return;
+
+        const line = lines[playback.index];
+        if (!line) {
+            WG.playback = null;
+            options.onEnd?.();
+            return;
+        }
+
+        const text = line.lang ? line.urdu : WG.cleanUrduForSpeech(line.urdu);
+        const key = WG.urduAudioKey(text);
+        const poemKey = key.replace(/[،,]/g, '').replace(/\s+/g, ' ').replace(/مِیت/g, 'میت');
+        const exact = WG.urduRecordings?.[key];
+        const poemClip = WG.urduRecordings?.[poemKey];
+        const clip = line.lang ? null : exact || (poemClip?.startsWith('audio/poem-') ? poemClip : null);
+        if (clip && typeof Audio === 'function') {
+            const player = urduPlayer ||= new Audio();
+            playback.media = player;
+            const index = playback.index;
+            const isCurrentClip = () => WG.playback === playback && playback.index === index;
+            const failed = () => {
+                if (!isCurrentClip()) return;
+                WG.stopPlayback();
+                fail('The Urdu recording could not play. Tap to try again.');
+            };
+            player.onended = () => {
+                if (!isCurrentClip()) return;
+                playback.index++;
+                next();
+            };
+            player.onerror = failed;
+            player.src = clip;
+            options.onLine?.(playback.index, line);
+            playback.playMedia = () => player.play()?.catch(failed);
+            playback.playMedia();
+            return;
+        }
+
+        playback.media = null;
+        const selectedVoice = line.lang ? line.voice : voice;
+        if (!synth || !selectedVoice) {
+            WG.stopPlayback();
+            fail('Urdu audio is unavailable for this text.');
+            return;
+        }
+        try {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = selectedVoice.lang;
+            utterance.voice = selectedVoice;
+            utterance.rate = line.rate || 0.82;
+            utterance.onend = () => {
+                if (WG.playback !== playback || playback.utterance !== utterance) return;
+                playback.index++;
+                next();
+            };
+            utterance.onerror = () => {
+                if (WG.playback !== playback || playback.utterance !== utterance) return;
+                WG.stopPlayback();
+                fail('Audio could not play. Tap to try again.');
+            };
+
+            options.onLine?.(playback.index, line);
+            // Start directly within the tap handler so Safari can accept it.
+            if (synth.paused) synth.resume();
+            playback.utterance = utterance;
+            synth.speak(utterance);
+        } catch {
+            WG.stopPlayback();
+            fail('Audio could not play. Tap to try again.');
+        }
+    }
+
+    playback.next = next;
+    next();
+    return WG.playback === playback;
+};
+
+WG.speakUrdu = function (text, _roman, options) {
+    const urdu = WG.cleanUrduForSpeech(text);
+    if (!/[\p{Script=Arabic}]/u.test(urdu)) return false;
+    return WG.startQueuedPlayback([{ urdu, rate: 0.75 }], options);
+};
+
+WG.speakWordWithMeaning = function (text, _roman, meaning) {
+    const gloss = String(meaning || '').trim();
+    const lines = [{ urdu: text, rate: 0.75 }];
+    const voices = WG.refreshVoices();
+    const english = voices.find(v => /^en[-_]US$/i.test(v.lang))
+        || voices.find(v => /^en(?:[-_]|$)/i.test(v.lang));
+    if (gloss && english) {
+        lines.push({ urdu: gloss, lang: english.lang, voice: english, rate: 0.95 });
+    }
+    return WG.startQueuedPlayback(lines);
+};
+
+WG.pausePlayback = function () {
+    if (!WG.playback || WG.playback.paused) return;
+    WG.playback.paused = true;
+    if (WG.playback.media) WG.playback.media.pause();
+    else window.speechSynthesis.pause();
+};
+
+WG.resumePlayback = function () {
+    const playback = WG.playback;
+    if (!playback?.paused) return;
+    playback.paused = false;
+    if (playback.media && !playback.media.ended) playback.playMedia();
+    else if (window.speechSynthesis?.speaking) window.speechSynthesis.resume();
+    else playback.next();
 };
 
 WG.isPlaybackActive = function () {
     return Boolean(WG.playback && !WG.playback.paused);
-};
-
-/* ==========================================================
-   DIAGNOSTIC
-   ========================================================== */
-WG.listVoices = function () {
-    const v = WG.refreshVoices();
-    console.table(v.map(x => ({ name: x.name, lang: x.lang, local: x.localService })));
-    return v;
 };

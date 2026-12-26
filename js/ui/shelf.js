@@ -6,17 +6,21 @@ const GROUPS = [['📖 Stories and good manners', ['2', '3', '4', '6', '8', '9',
   ['🎵 Poems', ['1', '7', '10', '17', '19', '22', '25']],
   ['🇵🇰 Our country and daily life', ['5', '13', '14', '16', '21', '23', '12', '15']]];
 const openGroups = new Set([0]);
-const sheet = el('div', 'sheet hidden');
+const sheet = el('dialog', 'chapter-dialog');
+sheet.setAttribute('aria-labelledby', 'chapter-dialog-title');
 document.body.appendChild(sheet);
-sheet.onclick = e => { if (e.target === sheet) sheet.classList.add('hidden'); };
+sheet.onclick = e => { if (e.target === sheet) sheet.close(); };
 function choose(l) {
-  sheet.innerHTML = `<div class="sheet-box"><img src="img/ch${l.id}.webp" alt=""><p class="urdu-text text-2xl leading-loose">${l.urduTitle}</p>
+  sheet.innerHTML = `<div class="sheet-box"><img src="img/ch${l.id}.webp" alt=""><h2 id="chapter-dialog-title" class="urdu-text text-2xl leading-loose" lang="ur" dir="rtl">${l.urduTitle}</h2>
     <button data-a="read">📖 Read the chapter</button><button data-a="play">🎈 Play with its words</button><button data-a="close">Close</button></div>`;
-  sheet.classList.remove('hidden');
+  sheet.showModal();
   sheet.querySelectorAll('button').forEach(b => b.onclick = () => {
-    sheet.classList.add('hidden');
+    sheet.close();
     if (b.dataset.a === 'play') WG.practiseChapter(l.id);
-    if (b.dataset.a === 'read') { WG.getActiveProfile().readingChapterId = l.id; WG.saveState(); window.switchTab('poem'); WG.renderPoemView(); window.scrollTo(0, 0); }
+    if (b.dataset.a === 'read') {
+      window.switchTab('poem');
+      window.selectReadingChapter(l.id);
+    }
   });
 }
 function shelf() {
@@ -33,7 +37,7 @@ function shelf() {
       const l = WG.LESSONS.find(x => x.id === id), words = p.words.filter(w => String(w.lessonId) === id);
       if (!l) return;
       const bloom = words.filter(w => w.stage >= 3).length;
-      const row = el('button', 'row', `<img src="img/ch${id}.webp" alt="" loading="lazy"><span><b class="urdu-text">${l.urduTitle}</b><progress max="${words.length || 1}" value="${bloom}"></progress></span><i>›</i>`);
+      const row = el('button', 'row', `<img src="img/ch${id}.webp" alt="" loading="lazy"><span><b class="urdu-text" lang="ur" dir="rtl">${l.urduTitle}</b><progress aria-label="${bloom} of ${words.length} words in bloom" max="${words.length || 1}" value="${bloom}"></progress></span><i>›</i>`);
       row.onclick = () => choose(l);
       group.appendChild(row);
     });

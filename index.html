@@ -7,41 +7,13 @@
     <title>Word Garden - Urdu Vocabulary & Spaced Repetition</title>
     <meta name="color-scheme" content="light dark">
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        display: ['Nunito', 'sans-serif'],
-                        urdu: ['"Noto Nastaliq Urdu"', 'serif'],
-                    },
-                    colors: {
-                        cream: { 50: 'rgb(var(--soft0,253 251 247) / <alpha-value>)', 100: 'rgb(var(--soft,248 244 234) / <alpha-value>)', 200: 'rgb(var(--line,239 231 212) / <alpha-value>)' },
-                        slate: { 100: 'rgb(var(--soft,241 245 249) / <alpha-value>)', 200: 'rgb(var(--line,226 232 240) / <alpha-value>)', 300: 'rgb(var(--line,203 213 225) / <alpha-value>)', 400: 'rgb(var(--ink3,148 163 184) / <alpha-value>)', 500: 'rgb(var(--ink3,100 116 139) / <alpha-value>)', 600: 'rgb(var(--ink2,71 85 105) / <alpha-value>)', 700: 'rgb(var(--ink2,51 65 85) / <alpha-value>)', 800: 'rgb(var(--ink,30 41 59) / <alpha-value>)', 900: 'rgb(var(--ink,15 23 42) / <alpha-value>)' },
-                        garden: { 50: 'rgb(var(--accsoft,240 253 244) / <alpha-value>)', 100: 'rgb(var(--accsoft,220 252 231) / <alpha-value>)', 200: 'rgb(var(--accsoft,187 247 208) / <alpha-value>)', 400: 'rgb(var(--acc,74 222 128) / <alpha-value>)', 500: 'rgb(var(--acc,34 197 94) / <alpha-value>)', 600: 'rgb(var(--acc,22 163 74) / <alpha-value>)', 700: 'rgb(var(--acctext,21 128 61) / <alpha-value>)' },
-                        sunny: { 100: '#FEF9C3', 400: '#FACC15', 500: '#EAB308', 600: '#CA8A04' },
-                        skybrand: { 100: '#E0F2FE', 500: '#0EA5E9', 600: '#0284C7' }
-                    },
-                    boxShadow: {
-                        '3d-green': '0 4px 0 rgb(var(--accdark,21 128 61))',
-                        '3d-green-active': '0 1px 0 rgb(var(--accdark,21 128 61))',
-                        '3d-yellow': '0 4px 0 #CA8A04',
-                        '3d-blue': '0 4px 0 #0284C7',
-                        '3d-gray': '0 4px 0 #CBD5E1',
-                        'card': '0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02)',
-                    }
-                }
-            }
-        };
-    </script>
+    <link rel="stylesheet" href="css/tailwind.css?v=3">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
-    <script src="js/ui/party.js?v=28"></script>
-    <link rel="stylesheet" href="css/styles.css?v=28">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <script src="js/ui/party.js?v=29"></script>
+    <link rel="stylesheet" href="css/styles.css?v=35">
 </head>
 <body class="min-h-screen flex flex-col selection:bg-sunny-400 selection:text-slate-900">
 
@@ -66,23 +38,17 @@
                 </div>
             </button>
 
-            <nav class="flex items-center bg-cream-100 p-1.5 rounded-2xl border border-cream-200 order-3 sm:order-2 w-full sm:w-auto justify-around sm:justify-start">
+            <nav aria-label="Main navigation" class="flex items-center bg-cream-100 p-1.5 rounded-2xl border border-cream-200 order-3 sm:order-2 w-full sm:w-auto justify-around sm:justify-start">
                 <button id="nav-garden" onclick="switchTab('garden')" class="nav-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl font-display font-bold text-sm transition-all">
-                    <span>🌻</span> Garden
+                    <span aria-hidden="true">🌻</span> Home
                 </button>
                 <button id="nav-learn" onclick="switchTab('learn')" class="nav-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl font-display font-bold text-sm transition-all">
                     <span>💧</span> Practice
                 </button>
-                <button id="nav-difficult" onclick="switchTab('difficult')" class="nav-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl font-display font-bold text-sm transition-all">
-                    <span>💫</span> Difficult (<span id="nav-difficult-count">0</span>)
-                </button>
                 <button id="nav-poem" onclick="switchTab('poem')" class="nav-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl font-display font-bold text-sm transition-all">
-                    <span>📜</span> Reading / Poem
+                    <span aria-hidden="true">📖</span> Read
                 </button>
-                <button id="nav-parent" onclick="switchTab('parent')" class="nav-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl font-display font-bold text-sm transition-all">
-                    <span>✏️</span> Manage Words
-                </button>
-            </nav>
+                </nav>
 
             <div class="flex items-center gap-2 sm:gap-3 order-2 sm:order-3">
                 <div id="profile-switcher-box" class="hidden items-center bg-cream-100 border border-cream-200 p-1 rounded-xl">
@@ -94,18 +60,16 @@
                     <span id="header-points" class="font-display font-extrabold text-sm text-amber-800">0</span>
                 </div>
                 <div class="flex items-center gap-1.5 bg-orange-100 border border-orange-300/60 px-3 py-1.5 rounded-xl">
-                    <span class="text-base">🔥</span>
-                    <span id="header-streak" class="font-display font-extrabold text-sm text-orange-800">0</span>
+                    <span id="header-practice-days" class="font-display font-extrabold text-sm text-orange-800">0 of 7 days</span>
                 </div>
-                <button id="mute-toggle" onclick="toggleMute()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">
+                <button id="mute-toggle" type="button" aria-label="Mute audio" aria-pressed="false" onclick="toggleMute()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">
                     <span id="mute-icon">🔊</span>
                 </button>
             </div>
         </div>
 
         <div class="bg-cream-50/90 border-t border-cream-200">
-            <div class="max-w-5xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div id="lesson-pills-bar" class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 max-w-full"></div>
+            <div id="header-filters" class="hidden max-w-5xl mx-auto px-4 py-2.5 flex-wrap items-center justify-between gap-2">
                 <div id="freq-filter-box" class="hidden items-center gap-2 shrink-0">
                     <button id="freq-toggle-btn" onclick="toggleFreqFilter()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-display font-extrabold border transition-all bg-garden-50 text-garden-700 border-garden-300 hover:bg-garden-100">
                         <span id="freq-toggle-dot" class="w-2 h-2 rounded-full bg-garden-500"></span>
@@ -121,6 +85,7 @@
                     <span>🛠️ PARENT MODE ACTIVE</span>
                     <span class="opacity-85">• Full editing, profiles, word manager &amp; frequency filter enabled</span>
                 </div>
+                <button type="button" onclick="switchTab('parent')" class="wg-secondary">Manage Words</button>
                 <button onclick="toggleParentMode()" class="px-2.5 py-0.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-extrabold transition-colors">
                     Switch to Kid View
                 </button>
@@ -128,30 +93,33 @@
         </div>
     </header>
 
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <div id="toast-container" role="status" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
 
         <section id="view-garden" class="space-y-6 animate-pop">
-            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-card border-2 border-cream-200 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            <div id="today-lesson"></div>
+            <div id="chapter-shelf"></div>
+            <div id="garden-chapter-filter"><div id="lesson-pills-bar" class="flex items-center gap-1.5 overflow-x-auto max-w-full" aria-label="Filter practice by chapter"></div></div>
+            <div class="garden-practice bg-white rounded-3xl p-6 sm:p-8 border-2 border-cream-200 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
                 <div class="space-y-2 max-w-xl">
                     <div id="garden-lesson-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-garden-50 text-garden-700 border border-garden-200 font-display font-bold text-xs">
                         <span>🏡</span> All Lessons
                     </div>
-                    <h2 class="font-display font-black text-2xl sm:text-3xl text-slate-800">Grow Your Urdu Word Garden!</h2>
+                    <h2 class="font-display font-black text-2xl sm:text-3xl text-slate-800">Extra word practice</h2>
                     <p id="garden-subtitle" class="text-sm sm:text-base text-slate-600">Plant new high-frequency seeds and water thirsty sprouts so they grow into blooming flowers.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-                    <button id="btn-plant-seeds" onclick="startSession('plant')" class="btn-3d flex-1 sm:flex-initial bg-garden-500 hover:bg-garden-600 text-white font-display font-extrabold px-5 py-3.5 rounded-2xl shadow-3d-green flex items-center justify-center gap-2 text-sm sm:text-base">
+                    <button id="btn-plant-seeds" onclick="startSession('plant')" class="wg-secondary flex-1 sm:flex-initial px-5 py-3.5 flex items-center justify-center gap-2 text-sm sm:text-base">
                         <span>🌱</span> Plant New Seeds (<span id="count-seeds-btn">0</span>)
                     </button>
-                    <button id="btn-water-plants" onclick="startSession('water')" class="btn-3d flex-1 sm:flex-initial bg-skybrand-500 hover:bg-skybrand-600 text-white font-display font-extrabold px-5 py-3.5 rounded-2xl shadow-3d-blue flex items-center justify-center gap-2 text-sm sm:text-base">
+                    <button id="btn-water-plants" onclick="startSession('water')" class="wg-secondary flex-1 sm:flex-initial px-5 py-3.5 flex items-center justify-center gap-2 text-sm sm:text-base">
                         <span>💧</span> Water Plants (<span id="count-water-btn">0</span>)
                     </button>
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div class="garden-stats grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4" aria-label="Word growth summary">
                 <div class="bg-white rounded-2xl p-4 border-2 border-cream-200 shadow-sm flex items-center gap-3">
                     <div class="w-11 h-11 rounded-2xl bg-amber-100 flex items-center justify-center text-2xl">🌰</div>
                     <div><div id="stat-seeds" class="font-display font-black text-2xl text-slate-800 leading-none">0</div><div class="text-xs font-bold text-slate-500 mt-1">Seeds Waiting</div></div>
@@ -213,20 +181,23 @@
             <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-card border-2 border-cream-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div class="space-y-1.5">
                     <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-700 font-display font-bold text-xs"><span>💫</span> Focus Helper</div>
-                    <h2 class="font-display font-black text-2xl sm:text-3xl text-slate-800">Difficult Words</h2>
-                    <p class="text-sm text-slate-600">Words your son missed or marked tricky appear here so you can practice them gently one by one.</p>
+                    <h2 class="font-display font-black text-2xl sm:text-3xl text-slate-800">Words to revisit</h2>
+                    <p class="text-sm text-slate-600">Give these words another try, one at a time.</p>
                 </div>
-                <button onclick="startDifficultSession()" class="btn-3d bg-rose-500 hover:bg-rose-600 text-white font-display font-extrabold px-5 py-3.5 rounded-2xl shadow-sm shrink-0">🎯 Practice Difficult Words</button>
+                <button onclick="startDifficultSession()" class="btn-3d bg-rose-500 hover:bg-rose-600 text-white font-display font-extrabold px-5 py-3.5 rounded-2xl shadow-sm shrink-0">Review these words</button>
             </div>
+            <button type="button" class="wg-secondary" onclick="switchTab('learn')">Back to practice</button>
             <div id="difficult-words-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </section>
 
         <section id="view-learn" class="hidden max-w-2xl mx-auto space-y-6 animate-pop">
+            <div id="practice-chapter-filter"></div>
             <div id="session-lobby" class="bg-white rounded-3xl p-6 sm:p-8 shadow-card border-2 border-cream-200 text-center space-y-6">
                 <img src="img/happy.webp" alt="Plant friend" class="hero-buddy">
                 <div class="space-y-2">
                     <h2 class="font-display font-black text-2xl sm:text-3xl text-slate-800">Choose Your Practice Session</h2>
                     <p id="lobby-lesson-desc" class="text-sm sm:text-base text-slate-600">Pick how you want to practice your Urdu words today.</p>
+                    <button type="button" onclick="switchTab('difficult')" class="wg-secondary mt-2">Words to revisit (<span id="nav-difficult-count">0</span>)</button>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
                     <button onclick="startSession('plant')" class="btn-3d p-4 rounded-2xl bg-garden-50 hover:bg-garden-100 border-2 border-garden-300 space-y-1">
@@ -370,13 +341,9 @@
         <!-- VIEW 4: READING / POEM -->
         <!-- VIEW 4: READING / POEM -->
         <section id="view-poem" class="hidden max-w-3xl mx-auto space-y-6 animate-pop">
-            <img src="img/reading.webp" alt="Plant friend" class="hero-buddy">
             <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-card border-2 border-cream-200 space-y-6">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cream-200 pb-4">
                     <div>
-                        <div id="poem-chapter-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sunny-100 text-amber-900 font-display font-bold text-xs mb-1">
-                            <span>🌙</span> Chapter Reading
-                        </div>
                         <h2 id="poem-chapter-heading" class="font-display font-black text-2xl sm:text-3xl text-slate-800">Loading…</h2>
                         <p class="text-xs sm:text-sm text-slate-500">Click any Urdu word to hear it. Use Play/Pause/Stop for the full chapter.</p>
                     </div>
@@ -393,10 +360,10 @@
 
                 <div id="poem-playback-controls" class="flex flex-wrap items-center gap-2 bg-cream-50 border-2 border-cream-200 rounded-2xl p-3">
                     <span class="text-xs font-display font-extrabold text-slate-500 mr-1">🔊 Read Aloud:</span>
-                    <button id="poem-play-all-btn" onclick="speakFullPoem()" class="btn-3d bg-garden-500 hover:bg-garden-600 text-white px-4 py-2 rounded-xl shadow-3d-green text-xs font-display font-extrabold">▶ Play All</button>
-                    <button id="poem-pause-btn" onclick="pausePoemReading()" class="px-4 py-2 rounded-xl bg-sunny-100 hover:bg-sunny-200 text-amber-900 border border-sunny-400 text-xs font-display font-extrabold">⏸ Pause</button>
-                    <button id="poem-stop-btn" onclick="stopPoemReading()" class="px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 text-xs font-display font-extrabold">⏹ Stop</button>
-                    <span id="poem-playback-status" class="text-[11px] font-bold text-slate-500 ml-auto">Ready</span>
+                    <button id="poem-play-all-btn" onclick="speakFullPoem()" class="wg-primary">▶ Play chapter</button>
+                    <button id="poem-pause-btn" onclick="pausePoemReading()" class="wg-secondary">⏸ Pause</button>
+                    <button id="poem-stop-btn" onclick="stopPoemReading()" class="wg-secondary">⏹ Stop</button>
+                    <span id="poem-playback-status" role="status" class="text-[11px] font-bold text-slate-500 ml-auto">Ready</span>
                 </div>
 
                 <div id="poem-verses-container" class="space-y-4"></div>
@@ -437,31 +404,33 @@
 
     <script src="js/config.js?v=28"></script>
     <script src="js/curriculum.js?v=28"></script>
-    <script src="js/readings.js?v=28"></script>
+    <script src="js/readings.js?v=34"></script>
     <script src="js/chapters-new.js?v=28"></script>
-    <script src="js/state.js?v=28"></script>
+    <script src="js/reading-revisions.js?v=2"></script>
+    <script src="js/state.js?v=42"></script>
     <script src="js/words-extra.js?v=28"></script>
-    <script src="js/utils.js?v=28"></script>
-    <script src="js/speech.js?v=28"></script>
-    <script src="js/ui/nav.js?v=28"></script>
+    <script src="js/utils.js?v=29"></script>
+    <script src="js/urdu-recordings.js?v=46"></script>
+    <script src="js/speech.js?v=43"></script>
+    <script src="js/ui/nav.js?v=43"></script>
     <script src="js/ui/garden.js?v=28"></script>
-    <script src="js/ui/session.js?v=28"></script>
+    <script src="js/ui/session.js?v=38"></script>
     <script src="js/ui/manager.js?v=28"></script>
-    <script src="js/ui/poem.js?v=28"></script>
+    <script src="js/ui/poem.js?v=43"></script>
     <script src="js/ui/photos.js?v=28"></script>
     <script src="js/ui/pictures.js?v=28"></script>
-    <script src="js/ui/journey.js?v=28"></script>
-    <script src="js/ui/tapwords.js?v=28"></script>
-    <script src="js/ui/daily.js?v=31"></script>
+    <script src="js/ui/journey.js?v=30"></script>
+    <script src="js/ui/tapwords.js?v=35"></script>
+    <script src="js/ui/daily.js?v=36"></script>
     <script src="js/ui/sync.js?v=28"></script>
-    <script src="js/ui/lantern.js?v=28"></script>
+    <script src="js/ui/lantern.js?v=29"></script>
     <script src="js/firebase-config.js?v=28"></script>
     <script src="js/ui/login.js?v=28"></script>
-    <script src="js/ui/report.js?v=28"></script>
-    <script src="js/ui/shelf.js?v=28"></script>
-    <script src="js/ui/theme.js?v=28"></script>
+    <script src="js/ui/report.js?v=29"></script>
+    <script src="js/ui/shelf.js?v=43"></script>
+    <script src="js/ui/theme.js?v=29"></script>
     <script src="js/ui/art.js?v=28"></script>
     <script src="js/ui/ux.js?v=28"></script>
-    <script src="js/main.js?v=28"></script>
+    <script src="js/main.js?v=29"></script>
 </body>
 </html>

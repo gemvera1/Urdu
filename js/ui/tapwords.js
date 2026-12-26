@@ -2,13 +2,13 @@
 (function () {
 const hear = WG.speakPoemWord;
 WG.speakPoemWord = function (raw) {
-  hear.apply(this, arguments);
+  const started = hear.apply(this, arguments);
   const target = String(raw).replace(/[۔،؟!:؛"'“”‘’()…,.\-]/g, '').trim();
   const key = WG.normalizeTargetKey(target);
-  if (!key) return;
+  if (!key || !/\p{Script=Arabic}/u.test(key)) return started;
   const p = WG.getActiveProfile();
   let w = p.words.find(x => WG.normalizeTargetKey(x.target) === key);
-  if (w && w.difficult) return;
+  if (w && w.difficult) return started;
   if (!w) {
     w = { id: 'custom-tap-' + Date.now(), lessonId: String(p.readingChapterId), target, translit: '', meaning: '', freq: 2, pic: '👆', mem: '', lang: 'ur-PK', stage: 0, streak: 0, missedCount: 0, wrongHistory: [], nextReview: Date.now(), createdAt: Date.now() };
     p.words.push(w);
@@ -16,7 +16,8 @@ WG.speakPoemWord = function (raw) {
   w.difficult = true;
   WG.saveState();
   WG.updateHeaderStats();
-  WG.showToast('Added to Difficult words: ' + target, 'info');
+  if (started) WG.showToast('Saved to words to revisit: ' + target, 'info');
+  return started;
 };
 const draw = WG.renderDifficultView;
 WG.renderDifficultView = function () {

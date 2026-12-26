@@ -5,9 +5,8 @@ const NEW_MAX = 8;
 const OLD_END = .55;
 let extra = false, again = new Set();
 const $ = id => document.getElementById(id), today = () => new Date().toDateString();
-const card = document.createElement('div');
-card.className = 'bg-white rounded-3xl p-5 border-4 border-sunny-400 shadow-card space-y-3';
-document.querySelector('#view-garden > div').before(card);
+const card = $('today-lesson');
+card.className = 'lesson-hero';
 let q = [], phase = '', seen = '', last = Date.now(), ticks = 0;
 const P = () => WG.getActiveProfile(), box = () => $('practice-card');
 const word = id => P().words.find(w => w.id === id);
@@ -27,15 +26,15 @@ function state() {
   return p.daily;
 }
 const live = () => !!box()?.querySelector('[data-lesson]') && !$('view-learn').classList.contains('hidden');
-const goal = () => (P().dailyMin || 20) * 60;
+const goal = () => Math.max(20, Number(P().dailyMin) || 20) * 60;
 const part = () => state().sec / goal();
-const minutes = () => Math.floor(state().sec / 60);
 // A ring that fills with minutes practised
-const pie = (done, size) => `<div class="pie" style="--p:${done ? 100 : Math.min(100, part() * 100)}%;width:${size}px;height:${size}px" role="img" aria-label="Lesson progress"></div>`;
-const ring = (done, size = 64) => pie(done, size);
+const pie = (done = false) => {
+  const progress = done ? 100 : Math.min(100, Math.floor(part() * 100));
+  return `<span class="pie" style="--p:${progress}%" role="progressbar" aria-label="Lesson progress" aria-valuenow="${progress}"></span>`;
+};
 function paint() {
-  const left = Math.max(0, goal() - state().sec);
-  $('session-counter').innerHTML = extra ? '📚 Chapter practice' : pie(false, 56);
+  $('session-counter').innerHTML = extra ? '📚 Chapter practice' : pie();
   $('session-progress-bar').style.width = Math.min(100, part() * 100) + '%';
 }
 // One record per day, kept for the parent's progress report
@@ -56,6 +55,10 @@ WG.track = function (w, result) {
   const h = WG.today(), k = w && WG.normalizeTargetKey(w.target);
   if (k) { h.seen = h.seen || []; if (!h.seen.includes(k)) h.seen.push(k); }
   if (result) h[result] = (h[result] || 0) + 1;
+  if (result === 'right' && k && w.stage > 0 && w.nextReview && WG.isDue(w)) {
+    h.recalled = h.recalled || {};
+    h.recalled[k] = true;
+  }
 };
 function log() {
   const p = P(), d = state();
@@ -72,7 +75,11 @@ setInterval(() => {
     }
     return;
   }
-  state().sec++; log(); if (!extra) paint();
+  if (extra) {
+    const h = WG.today(); h.other = (h.other || 0) + 1;
+  } else {
+    state().sec++; log(); paint();
+  }
   if (++ticks % 10 === 0) WG.saveState();
 }, 1000);
 document.addEventListener('click', () => { last = Date.now(); }, true);
@@ -120,7 +127,7 @@ function fill() {
   const hard = mix(p.words.filter(isHard)).slice(0, 5);
   if (!d.hardDone && hard.length) {
     d.hardDone = true;
-    phase = '💫 Hard words';
+    phase = '🌿 Words to revisit';
     return [...hard.map(w => ['read', w.id]), ...mix(hard).filter(w => w.meaning).map(w => ['pick', w.id])];
   }
   // one chapter of reading per lesson
@@ -128,24 +135,25 @@ function fill() {
   // time to spare: bring in new words, finishing this chapter and then the next one
   const more = nextWords(2);
   if (more.length) { d.fresh.push(...more); d.played = false; return fill(); }
-  return [['end']];
+  phase = '🌿 Practise again';
+  return games();
 }
 function screen(html) {
   // moving to the next part of the lesson means a level was finished
   if (phase !== seen) {
     if (seen && WG.celebrate) {
-      if (/Lesson complete/.test(phase)) WG.celebrate('🌟 Lesson complete!', 'You are a legend!', 'img/cheer-legend.webp');
-      else WG.celebrate(/Chapter done/.test(phase) ? '📚 Chapter complete!' : '⭐ Level complete!');
+      if (/Lesson complete/.test(phase)) WG.celebrate('🌟 Lesson complete!', 'You read, practised, and kept going!', 'img/cheer-legend.webp');
+      else if (/Chapter done/.test(phase)) WG.celebrate('📚 Chapter complete!');
     }
     seen = phase;
   }
   box().innerHTML = `<div data-lesson class="text-center space-y-4"><p class="font-black text-slate-500">${phase}</p>${html}</div>`;
   paint();
 }
-const button = (a, text, cls = 'bg-cream-100') => `<button data-a="${a}" class="px-4 py-3 rounded-2xl font-black ${cls}">${text}</button>`;
+const button = (a, text, cls = 'bg-cream-100') => `<button data-a="${a}" class="${cls === 'bg-garden-500 text-white' ? 'wg-primary' : 'px-4 py-3 rounded-2xl font-black ' + cls}">${text}</button>`;
 const on = (a, fn) => box().querySelectorAll(`[data-a="${a}"]`).forEach(b => b.onclick = () => fn(b));
 const say = w => WG.speakUrdu(w.target, w.translit || '');
-const big = w => `<div class="urdu-text text-5xl leading-loose">${w.target}</div>`;
+const big = w => `<div class="urdu-text practice-urdu" lang="ur" dir="rtl">${w.target}</div>`;
 function reward(w, checked) {
   const p = P(), d = state();
   p.points = (p.points || 0) + 2;
@@ -164,7 +172,8 @@ function struggle(w, item) {
 }
 function show() {
   if (extra && !q.length) return finishExtra();
-  if (!extra && state().sec >= goal() && !state().fresh.some(id => !state().taught.includes(id) && word(id))) return end();
+  const daily = state();
+  if (!extra && daily.sec >= goal() && daily.story && !daily.fresh.some(id => !daily.taught.includes(id) && word(id))) return end();
   if (!q.length) q = fill();
   const item = q.shift(), [type, id] = item;
   if (type === 'end') return end();
@@ -180,7 +189,7 @@ function show() {
     on('hear', () => say(w)); on('ok', () => { WG.track(w); done(); }); say(w);
   } else if (type === 'read') {
     screen(`<p class="text-sm text-slate-500">Read this word aloud</p>${big(w)}${button('hear', '🔊 Check how it sounds')}
-      <div class="grid grid-cols-2 gap-3">${button('yes', '✅ I read it', 'bg-garden-500 text-white')}${button('no', 'Still hard', 'bg-rose-100 text-rose-700')}</div>`);
+      <div class="grid grid-cols-2 gap-3">${button('yes', '✅ I read it', 'bg-garden-500 text-white')}${button('no', 'Hear it and revisit', 'bg-rose-100 text-rose-700')}</div>`);
     on('hear', () => say(w));
     on('yes', () => { reward(w); done(); });
     on('no', () => { say(w); struggle(w, item); done(); });
@@ -201,7 +210,8 @@ function show() {
       say(w);
       if (right) { reward(w, true); WG.saveState(); setTimeout(() => live() && done(), 1100); return; }
       struggle(w, item);
-      box().firstElementChild.insertAdjacentHTML('beforeend', `<p class="font-bold">${w.target} = ${w.meaning}</p>${button('next', 'Next ➜', 'bg-rose-500 text-white')}`);
+      box().firstElementChild.insertAdjacentHTML('beforeend', `<p class="font-bold">Try listening once more. We’ll revisit this word.</p><p><b lang="ur" dir="rtl">${w.target}</b> · ${w.meaning}</p><div class="practice-actions">${button('retry-audio', 'Hear it again', 'wg-secondary')}${button('next', 'Continue', 'bg-garden-500 text-white')}</div>`);
+      on('retry-audio', () => say(w));
       on('next', done);
     }));
   }
@@ -240,6 +250,7 @@ function build(w, done) {
 function finishExtra() {
   extra = false; phase = '📚 Chapter done';
   screen(`<p class="text-2xl font-black">Well done!</p>${button('home', 'Back to my garden', 'bg-garden-500 text-white')}`);
+  box().querySelector('[data-mascot-action=celebrate]').onclick = e => WG.playMascot(e.currentTarget, 'dance');
   on('home', () => { window.exitSession(); window.switchTab('garden'); });
 }
 WG.practiseChapter = function (id) {
@@ -253,12 +264,11 @@ WG.practiseChapter = function (id) {
 function story() {
   const p = P(), id = p.readingChapterId, lines = p.chapterReadings[id] || [];
   screen(`<p class="text-sm text-slate-500">Read aloud. Tap any word that is hard.</p>
-    <div class="space-y-3 text-right" dir="rtl">${lines.map((l, n) => `<p class="urdu-text text-2xl leading-loose" data-line="${n}">${l.urdu.split(/\s+/).map(t => `<span class="urdu-word cursor-pointer px-1">${t}</span>`).join(' ')}</p>`).join('')}</div>
+    <div class="space-y-3 text-right" lang="ur" dir="rtl">${lines.map((l, n) => `<p class="urdu-text text-2xl leading-loose" data-line="${n}">${WG.readingWordButtons(l.urdu)}</p>`).join('')}</div>
     ${button('next', 'I finished reading ➜', 'bg-garden-500 text-white')}`);
-  box().querySelectorAll('span.urdu-word').forEach(s => s.onclick = () => { WG.speakPoemWord(s.textContent); s.style.background = '#fde68a'; });
   lockForReading(box().querySelector('[data-a="next"]'));
   on('next', b => {
-    if (b.classList.contains('locked')) return WG.mascot?.('no', 'No skipping! Read a little more.');
+    if (b.classList.contains('locked')) return WG.mascot?.('read', 'Keep reading with me. Tap a word if you need help.');
     // the next reading turn moves on to the following chapter
     const ids = WG.LESSONS.map(l => l.id).filter(i => (p.chapterReadings[i] || []).length);
     p.readingChapterId = ids[(ids.indexOf(id) + 1) % ids.length];
@@ -277,7 +287,7 @@ function lockForReading(btn) {
     // only time spent with the page open counts
     if (document.hidden || !live()) return;
     if (--left > 0) {
-      if (left === 30) WG.mascot?.('hiding', 'Shh… keep reading, I’m listening.');
+      if (left === 30) WG.mascot?.('read', 'I’m listening. Try reading the next line aloud.');
       return show();
     }
     clearInterval(timer);
@@ -289,7 +299,7 @@ function lockForReading(btn) {
 function end() {
   const d = state(), p = P();
   p.lessonDone = today(); phase = '🌟 Lesson complete';
-  screen(`<p class="text-2xl font-black">Shabash! Lesson complete! ⭐</p><p class="font-bold text-slate-600">${d.taught.length} new words · ${d.old.length} older words · ${p.words.filter(isHard).length} still to practise tomorrow</p>${button('home', 'Back to my garden', 'bg-garden-500 text-white')}`);
+  screen(`${WG.mascotButton('proud', 'celebrate', 'Celebrate together')}<p class="text-2xl font-black">Shabash! Lesson complete! ⭐</p><p class="font-bold text-slate-600">${d.taught.length} new words · ${d.old.length} older words · ${p.words.filter(isHard).length} still to practise tomorrow</p>${button('home', 'Back to my garden', 'bg-garden-500 text-white')}`);
   on('home', () => { window.exitSession(); window.switchTab('garden'); });
   WG.saveState(); WG.updateHeaderStats();
 }
@@ -308,10 +318,21 @@ function start() {
 }
 function render() {
   const d = state(), done = P().lessonDone === today();
-  card.innerHTML = `<div class="flex items-center gap-4">${ring(done, 84)}<div><p class="font-black text-lg text-slate-800">${done ? '🌟 Today’s lesson is done!' : '☀️ Today’s lesson'}</p></div></div>
-    ${done ? '' : `<button class="btn-3d w-full py-3 rounded-2xl bg-garden-500 text-white font-black">${d.sec ? 'Continue' : 'Start'}</button>`}`;
-  const b = card.querySelector('button');
-  if (b) b.onclick = start;
+  const started = d.steps > 0 || d.sec > 0;
+  const chapter = WG.LESSONS.find(l => l.id === String(P().readingChapterId));
+  const art = chapter && chapter.id !== 'all' ? 'ch' + chapter.id : 'hero';
+  card.innerHTML = `<div class="lesson-hero-copy">
+    <h2>${done ? 'Today’s lesson is complete' : 'Today’s Urdu lesson'}</h2>
+    <p>${done ? 'Read a chapter or revisit some words whenever you’re ready.' : 'Practise reading and remembering Urdu words, then read a chapter.'}</p>
+    ${chapter && chapter.id !== 'all' ? `<p class="lesson-chapter"><span>Reading chapter</span><b class="urdu-text" lang="ur" dir="rtl">${chapter.urduTitle}</b></p>` : ''}
+    <div class="lesson-hero-actions">
+      <button type="button" data-lesson-start class="${done ? 'wg-secondary' : 'wg-primary'}">${done ? 'Read a chapter' : started ? 'Continue where you left off' : 'Start today’s lesson'}</button>
+      ${pie(done)}
+    </div>
+    ${WG.mascotButton(done ? 'proud' : started ? 'reading' : 'happy', 'greet', done ? 'Celebrate together' : 'Wave to your garden buddy')}
+  </div><div class="lesson-hero-art"><img src="img/${art}.webp" alt=""></div>`;
+  card.querySelector('[data-lesson-start]').onclick = done ? () => window.switchTab('poem') : start;
+  card.querySelector('[data-mascot-action=greet]').onclick = e => WG.playMascot(e.currentTarget, done ? 'dance' : 'jump');
 }
 const old = WG.updateHeaderStats;
 WG.updateHeaderStats = function () { old.apply(this, arguments); render(); };

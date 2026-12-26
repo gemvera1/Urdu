@@ -47,7 +47,7 @@ window.startDifficultSession = function () {
     const prof = WG.getActiveProfile();
     const difficult = (prof.words || []).filter(w => w.meaning && ((w.missedCount || 0) >= 2 || w.difficult === true));
     if (!difficult.length) {
-        WG.showToast('No difficult words yet — great job!', 'info');
+        WG.showToast('No words to revisit yet.', 'info');
         return;
     }
     WG.session = {
@@ -111,7 +111,7 @@ function renderCurrentQuestion() {
     const choices = shuffle([word.meaning, ...distractors]);
 
     const missedBadge = (word.missedCount || 0) >= 2
-        ? `<span class="inline-block mb-1 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-600 text-[11px] font-extrabold">💫 Difficult · missed ${word.missedCount}x</span>`
+        ? `<span class="inline-block mb-1 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-600 text-[11px] font-extrabold">Review word</span>`
         : '';
 
     card.innerHTML = `
@@ -119,17 +119,16 @@ function renderCurrentQuestion() {
             <div class="text-center space-y-3">
                 ${missedBadge}
                 ${WG.picHTML(word, 'big')}
-                <div class="urdu-text text-4xl sm:text-5xl text-slate-800 leading-loose cursor-pointer hover:text-garden-700"
+                <div class="urdu-text practice-urdu cursor-pointer" lang="ur" dir="rtl"
                      onclick="hearPracticeWord()"
                      title="Click to hear the word">${word.target}</div>
-                <div class="text-xs font-semibold text-slate-400">👆 Click the word to hear how it sounds</div>
                 <div class="flex flex-wrap justify-center gap-2">
                     <button onclick="hearPracticeWord()"
-                            class="px-4 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-slate-700 font-display font-bold text-sm">
+                            class="wg-secondary">
                         🔊 Hear the word
                     </button>
                     <button onclick="revealPracticeMeaning()"
-                            class="px-4 py-2 rounded-xl bg-sunny-100 hover:bg-sunny-200 text-amber-900 font-display font-bold text-sm border border-sunny-400">
+                            class="wg-secondary">
                         💡 Show meaning
                     </button>
                 </div>
@@ -146,7 +145,7 @@ function renderCurrentQuestion() {
                     </button>
                 `).join('')}
             </div>
-            <div id="feedback-area" class="hidden"></div>
+            <div id="feedback-area" role="status" class="hidden"></div>
         </div>
     `;
 
@@ -154,8 +153,10 @@ function renderCurrentQuestion() {
         btn.addEventListener('click', () => handleChoice(btn.dataset.choice));
     });
 
-    setTimeout(() => {
-        if (WG.session && WG.session.index === s.index && !s.answered) {
+    clearTimeout(WG.practiceAudioTimer);
+    const cardIndex = s.index;
+    WG.practiceAudioTimer = setTimeout(() => {
+        if (!WG.appState.muted && WG.session === s && s.index === cardIndex && !s.answered) {
             hearPracticeWord();
         }
     }, 350);
@@ -177,27 +178,12 @@ function fireConfetti() {
 }
 
 window.hearPracticeWord = function () {
+    clearTimeout(WG.practiceAudioTimer);
     const s = WG.session;
     if (!s) return;
     const word = s.queue[s.index].word;
     if (!word) return;
-    if (!('speechSynthesis' in window)) return;
-    if (WG.appState.muted) {
-        WG.showToast('🔇 Sound is muted', 'warn');
-        return;
-    }
-    try {
-        window.speechSynthesis.cancel();
-        WG.playback = null;
-        const override = WG.PRONUNCIATION_OVERRIDES && WG.PRONUNCIATION_OVERRIDES[String(word.target || '').trim()];
-        const strategy = WG.selectSpeechStrategy(word.target, override || word.translit);
-        const utter = new SpeechSynthesisUtterance(strategy.text);
-        if (strategy.lang) utter.lang = strategy.lang;
-        if (strategy.voice) utter.voice = strategy.voice;
-        utter.rate = strategy.rate;
-        utter.pitch = strategy.pitch;
-        window.speechSynthesis.speak(utter);
-    } catch (e) {}
+    WG.speakUrdu(word.target);
 };
 
 window.revealPracticeMeaning = function () {
@@ -241,7 +227,7 @@ function handleChoice(choiceText) {
         if (val === word.meaning) {
             btn.className = 'choice-btn px-4 py-3.5 rounded-2xl border-2 border-garden-500 bg-garden-100 text-left font-display font-extrabold text-garden-700 text-sm';
         } else if (val === choiceText && !isCorrect) {
-            btn.className = 'choice-btn px-4 py-3.5 rounded-2xl border-2 border-rose-400 bg-rose-50 text-left font-display font-extrabold text-rose-600 text-sm animate-shake';
+            btn.className = 'choice-btn px-4 py-3.5 rounded-2xl border-2 border-rose-400 bg-rose-50 text-left font-display font-extrabold text-rose-600 text-sm';
         } else {
             btn.className = 'choice-btn px-4 py-3.5 rounded-2xl border-2 border-cream-200 bg-white text-left font-display font-bold text-slate-400 text-sm opacity-60';
         }
@@ -267,14 +253,14 @@ function handleChoice(choiceText) {
         word.difficult = false;
 
         WG.playTone('good');
-        fireConfetti();
+        if (grew) fireConfetti();
         feedback.className = 'rounded-2xl p-4 bg-garden-50 border-2 border-garden-300 text-center animate-pop';
         feedback.innerHTML = `
             <div class="text-3xl mb-1">🎉</div>
             <div class="font-display font-extrabold text-garden-700">Shabash! Correct!</div>
             <div class="text-xs text-slate-600 mt-1">${word.target} = ${word.meaning}${word.mem ? ' • ' + word.mem : ''}</div>
             <div class="text-xs font-bold text-garden-700 mt-1">${grew ? '🌱 Your word grew!' : '👍 Good practice. It can grow again on another day.'}</div>
-            <button onclick="nextQuestion()" class="btn-3d mt-3 bg-garden-500 hover:bg-garden-600 text-white font-display font-extrabold px-5 py-2.5 rounded-2xl shadow-3d-green text-sm">Continue →</button>
+            <button onclick="nextQuestion()" class="wg-primary mt-3">Continue →</button>
         `;
     } else {
         prof.streak = 0;
@@ -289,23 +275,28 @@ function handleChoice(choiceText) {
 
         // Re-queue this word at the end of the current session if not already queued
         const alreadyQueued = s.queue.slice(s.index + 1).some(q => q.word.id === word.id);
-        if (!alreadyQueued && s.mode !== 'difficult') {
-            s.queue.push({ word, type: 'choice' });
+        if (!alreadyQueued && !s.queue[s.index].retry) {
+            s.queue.push({ word, type: 'choice', retry: true });
             s.total = s.queue.length;
         }
 
-        WG.playTone('bad');
-        const difficultNote = word.missedCount >= 2
-            ? `<div class="text-[11px] font-bold text-rose-500 mt-1">Added to 💫 Difficult Words (missed ${word.missedCount} times)</div>`
-            : '';
-        feedback.className = 'rounded-2xl p-4 bg-rose-50 border-2 border-rose-300 text-center animate-pop';
+        const key = WG.normalizeTargetKey(word.target);
+        const lines = prof.chapterReadings?.[word.lessonId] || WG.DEFAULT_CHAPTER_READINGS[word.lessonId] || [];
+        const line = lines.find(entry => entry.urdu.split(/\s+/).some(token => WG.normalizeTargetKey(token) === key));
+        feedback.className = 'practice-retry';
         feedback.innerHTML = `
-            <div class="text-3xl mb-1">💪</div>
-            <div class="font-display font-extrabold text-rose-600">Not quite — keep trying!</div>
-            <div class="text-xs text-slate-600 mt-1">The correct meaning is <strong>${word.meaning}</strong></div>
-            ${difficultNote}
-            <button onclick="nextQuestion()" class="btn-3d mt-3 bg-rose-500 hover:bg-rose-600 text-white font-display font-extrabold px-5 py-2.5 rounded-2xl shadow-sm text-sm">Got it →</button>
+            ${WG.mascotButton('calm', 'coach', line ? 'Hear it with my buddy in a sentence' : 'Hear the word with my buddy')}
+            <div class="font-display font-extrabold mt-2">Listen, then keep going</div>
+            <p>The meaning is <strong>${word.meaning}</strong>. ${alreadyQueued || !s.queue[s.index].retry ? 'You’ll see this word again later.' : 'You can revisit this word in another practice session.'}</p>
+            <div class="practice-actions">
+                <button type="button" class="wg-primary" onclick="nextQuestion()">Continue</button>
+            </div>
         `;
+        feedback.querySelector('[data-mascot-action=coach]').onclick = e => {
+            WG.playMascot(e.currentTarget, 'happy');
+            if (line) WG.speakUrdu(line.urdu, line.translit || '');
+            else window.hearPracticeWord();
+        };
     }
     feedback.classList.remove('hidden');
     if (WG.appState.activeProfile === 'son') window.recordMissionProgress?.('urdu', WG.STORAGE_KEY, WG.appState);

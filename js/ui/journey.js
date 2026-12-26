@@ -1,17 +1,10 @@
 // Daily goal + tappable chapter path on the garden page
 (function () {
-const box = document.createElement('div');
-box.className = 'bg-white rounded-3xl p-5 border-2 border-cream-200 shadow-card space-y-3';
-document.querySelector('#view-garden > div').after(box);
+const box = document.getElementById('chapter-shelf');
+box.className = 'chapter-shelf bg-white rounded-3xl border-2 border-cream-200';
 function render() {
-  const p = WG.getActiveProfile(), done = p.lessonDone === new Date().toDateString();
-  const started = p.daily && p.daily.date === new Date().toDateString() && p.daily.sec > 0;
-  // he has been away for two days or more
-  const last = Math.max(0, ...Object.entries(p.history || {}).filter(([, h]) => h.sec || h.other).map(([day]) => Date.parse(day)));
-  const hungry = !done && !started && last && Date.now() - last > 2 * 86400000;
-  const mood = done ? 'party' : started ? 'reading' : hungry ? 'beggar' : 'happy';
-  box.innerHTML = `<div class="guide"><img src="img/${mood}.webp" alt="Plant friend"><span>${done ? 'Wonderful! You lit up the whole garden.' : started ? 'Keep going, your flowers are growing!' : hungry ? 'I missed you! I’m hungry for words.' : 'Assalam-o-Alaikum! Shall we read together?'}</span><img class="gift" src="img/gift.webp" alt=""></div>
-    <p class="font-black text-slate-800">Chapter path</p><div class="ch-grid overflow-x-auto"></div>`;
+  const p = WG.getActiveProfile();
+  box.innerHTML = '<h2 class="font-display font-extrabold text-xl">Chapter shelf</h2><div class="ch-grid overflow-x-auto"></div>';
   WG.LESSONS.filter(l => l.id !== 'all').forEach(l => {
     const words = p.words.filter(w => String(w.lessonId) === l.id);
     if (!words.length) return;
@@ -54,15 +47,18 @@ WG.renderPoemView = function () {
   bar.innerHTML = '';
   WG.LESSONS.filter(l => l.id !== 'all').forEach(l => {
     const b = document.createElement('button');
-    b.className = 'px-3 py-1.5 rounded-xl border-2 text-xs font-bold ' + (l.id === cur ? 'border-garden-700 bg-garden-50' : 'border-cream-200 bg-white');
-    b.textContent = l.icon + ' ' + l.urduTitle;
+    b.className = 'reading-chapter-choice urdu-text';
+    b.type = 'button';
+    if (l.id === cur) b.setAttribute('aria-current', 'true');
+    b.lang = 'ur';
+    b.dir = 'rtl';
+    b.textContent = l.urduTitle;
     b.onclick = () => window.selectReadingChapter(l.id);
     bar.appendChild(b);
   });
 };
 
-// Artwork: garden hero, reading banner, practice guide
-document.querySelector('#view-garden > div').classList.add('hero-art');
+// Chapter artwork above the reader
 const banner = document.createElement('figure');
 banner.className = 'ch-banner';
 document.getElementById('view-poem')?.prepend(banner);
@@ -70,5 +66,5 @@ const plainPoem = WG.renderPoemView;
 WG.renderPoemView = function () {
   plainPoem.apply(this, arguments);
   const id = WG.getActiveProfile().readingChapterId, l = WG.LESSONS.find(x => x.id === id);
-  if (l) banner.innerHTML = `<img src="img/ch${id}.webp" alt=""><figcaption dir="rtl">${l.urduTitle}</figcaption>`;
+  if (l) banner.innerHTML = `<img src="img/ch${id}.webp" alt="">`;
 };

@@ -1,3 +1,19 @@
+@font-face {
+  font-family: 'Noto Naskh Arabic';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(../fonts/noto-naskh-arabic-arabic-400-normal.woff2) format(woff2);
+  unicode-range: U+0, U+D, U+20, U+A0, U+600-6FF, U+750-77F, U+870-88E, U+890-891, U+898-8E1, U+8E3-8FF, U+200C-200E, U+2010, U+204F, U+2E41, U+FB50-FBC2, U+FBD3-FD8F, U+FD92-FDC7, U+FDCF, U+FDF0-FDFF, U+FE70-FE74, U+FE76-FEFC, U+10EFD-10EFF;
+}
+@font-face {
+  font-family: 'Noto Naskh Arabic';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(../fonts/noto-naskh-arabic-arabic-700-normal.woff2) format(woff2);
+  unicode-range: U+0, U+D, U+20, U+A0, U+600-6FF, U+750-77F, U+870-88E, U+890-891, U+898-8E1, U+8E3-8FF, U+200C-200E, U+2010, U+204F, U+2E41, U+FB50-FBC2, U+FBD3-FD8F, U+FD92-FDC7, U+FDCF, U+FDF0-FDFF, U+FE70-FE74, U+FE76-FEFC, U+10EFD-10EFF;
+}
 body {
     background-color: #FDFBF7;
     background-image: radial-gradient(#E5DFD0 1px, transparent 1px);
@@ -5,10 +21,12 @@ body {
     color: #1E293B;
     overflow-x: hidden;
 }
+.urdu-text, .urdu-word, [lang="ur"] {
+    font-family: 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif;
+}
 .urdu-text {
-    font-family: 'Noto Nastaliq Urdu', serif;
     direction: rtl;
-    line-height: 2.15;
+    line-height: 1.8 !important;
 }
 .btn-3d { transition: transform 0.1s ease, box-shadow 0.1s ease; }
 .btn-3d:active:not(:disabled) { transform: translateY(3px); box-shadow: none !important; }
@@ -52,11 +70,6 @@ body {
   #lesson-pills-bar { flex-wrap: nowrap; -webkit-overflow-scrolling: touch; }
   #lesson-pills-bar > * { flex-shrink: 0; }
 }
-/* Reading lines: full-width text, controls in a row underneath on small screens */
-@media (max-width: 900px) {
-  .poem-verse > div { flex-wrap: wrap; }
-  .poem-verse > div > div:last-child { flex-direction: row; flex-basis: 100%; justify-content: flex-end; }
-}
 progress { accent-color: #16a34a; height: 14px; }
 @media (max-width: 639px) {
   header nav .nav-btn { flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: center; gap: 0 2px; line-height: 1.3; }
@@ -73,8 +86,6 @@ progress::-moz-progress-bar { background: #16a34a; }
 
 /* ===== Lantern Night theme ===== */
 body { background: radial-gradient(1200px 500px at 50% -100px, #ffe9b8 0%, transparent 70%), #fbf6ea; }
-.hero-art { position: relative; overflow: hidden; padding-top: calc(min(36vw, 220px) + 12px) !important; background: #fffdf7 !important; border: 4px solid #fff !important; box-shadow: 0 18px 40px -18px #7a4a0b66 !important; }
-.hero-art::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: min(36vw, 220px); background: url(../img/hero.webp) center 55% / cover no-repeat; }
 .guide { display: flex; align-items: center; gap: 12px; }
 .guide img { width: 76px; height: 76px; animation: float 3s ease-in-out infinite; }
 .guide .gift { width: 48px; height: 48px; margin-left: auto; animation: none; }
@@ -90,7 +101,6 @@ body { background: radial-gradient(1200px 500px at 50% -100px, #ffe9b8 0%, trans
 .ch-card small { color: #64748b; }
 .ch-banner { position: relative; margin: 0 0 16px; border-radius: 28px; overflow: hidden; border: 4px solid #fff; box-shadow: 0 18px 40px -18px #000a; }
 .ch-banner img { display: block; width: 100%; height: clamp(180px, 34vw, 320px); object-fit: cover; }
-.ch-banner figcaption { position: absolute; inset: auto 0 0; padding: 40px 20px 14px; font: 700 30px/2 "Noto Nastaliq Urdu", serif; color: #fff; background: linear-gradient(transparent, #000c); text-align: right; }
 .poem-verse { border-radius: 24px !important; box-shadow: 0 8px 20px -16px #7a4a0b; }
 @media (prefers-reduced-motion: reduce) { .guide img { animation: none; } .ch-card { transition: none; } }
 .vpic { object-fit: cover; border-radius: 16px; border: 3px solid #fff; box-shadow: 0 6px 16px -8px #7a4a0b88; }
@@ -198,7 +208,15 @@ progress::-moz-progress-bar { background: rgb(var(--acc,22 163 74)); }
 .look .ac.on { border-color: rgb(var(--ink,30 41 59)); }
 .look .fs { display: flex; align-items: center; gap: 10px; }
 .look input { flex: 1; accent-color: rgb(var(--acc,22 163 74)); min-height: 32px; background: transparent !important; }
-.pie { flex: none; display: inline-block; border-radius: 50%; border: 3px solid #9ca3af; background: conic-gradient(#000 var(--p), #fff 0); }
+.pie {
+  flex: none;
+  display: inline-block;
+  width: 2.85rem;
+  height: 2.85rem;
+  border-radius: 50%;
+  border: 2px solid var(--wg-primary);
+  background: conic-gradient(var(--wg-primary) var(--p), var(--wg-surface) 0);
+}
 .buddy { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
 body .buddy img, body [data-lesson] .buddy img { width: clamp(140px, 28vh, 240px); height: clamp(140px, 28vh, 240px); max-height: none !important; margin: 0 !important; object-fit: contain; }
 .buddy span { background: #fff4d6; color: #713f12 !important; border-radius: 16px; padding: 8px 12px; font-weight: 800; text-align: center; }
@@ -221,8 +239,6 @@ body .buddy img, body [data-lesson] .buddy img { width: clamp(140px, 28vh, 240px
 /* keep the header clear of the account button */
 header > div:first-child { padding-right: max(16px, calc(168px - (100vw - 1024px) / 2)); }
 @media (max-width: 639px) { header > div:first-child { padding-right: 16px; padding-top: 52px; } }
-/* Nastaliq letters hang low (for example the ی in زندگی): keep them off the hint below */
-.urdu-text[onclick="hearPracticeWord()"] { line-height: 2.6; padding-bottom: .45em; }
 .account-admin { margin-top: 56px; }
 .account-out[hidden] ~ .account-admin { display: none; }
 .report p { white-space: pre-line; text-align: left; border-top: 2px solid #9ca3af55; padding: 8px 0; overflow-wrap: anywhere; }
@@ -286,3 +302,152 @@ body .buddy img.as-card { border-radius: 24px; object-fit: cover; }
 html :is(.b0, .b1, .b2, .b3), html :is(.b0, .b1, .b2, .b3) *,
 html button[style*="background"], html button[style*="background"] *,
 html .urdu-word[style*="background"] { color: #14213d !important; }
+
+#practice-card p.urdu-text { padding: .2em 0 .35em; }
+button.urdu-text, button .urdu-text { line-height: 1.8 !important; height: auto; min-height: 84px; min-width: 0; overflow: visible; padding-block: .25em; }
+button .urdu-text { min-height: 0; }
+.balloon.urdu-text { border-radius: 32px; }
+
+/* Learner screens share the same surfaces and controls across themes. */
+html {
+  --wg-surface: rgb(var(--card, 255 253 247));
+  --wg-ink: rgb(var(--ink, 30 41 59));
+  --wg-muted: rgb(var(--ink2, 71 85 105));
+  --wg-border: rgb(var(--line, 221 227 216));
+  --wg-soft: rgb(var(--soft, 239 245 236));
+  --wg-primary: rgb(var(--acctext, 21 95 62));
+}
+.wg-primary, .wg-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: .58rem 1rem;
+  border: 1px solid var(--wg-border);
+  border-radius: .75rem;
+  font: 800 .9rem/1.3 'Nunito', sans-serif;
+  text-align: center;
+}
+.wg-primary { background: var(--wg-primary); border-color: transparent; color: var(--wg-surface); }
+.wg-secondary { background: var(--wg-soft); color: var(--wg-ink); }
+.wg-primary:hover:not(:disabled), .wg-secondary:hover:not(:disabled) { box-shadow: inset 0 0 0 2px currentColor; }
+button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 2px solid var(--wg-ink) !important;
+  outline-offset: 3px;
+}
+.lesson-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--wg-border);
+  border-radius: 1.5rem;
+  background: var(--wg-surface);
+  color: var(--wg-ink);
+}
+.lesson-hero-copy { padding: clamp(1.15rem, 4vw, 2.5rem); align-self: center; }
+.lesson-hero h2 { font: 900 clamp(1.6rem, 4vw, 2.55rem)/1.1 'Nunito', sans-serif; }
+.lesson-hero p { color: var(--wg-muted); margin-top: .65rem; max-width: 33ch; }
+.lesson-hero .lesson-chapter { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .65rem; max-width: none; }
+.lesson-chapter > span { font-size: .86rem; font-weight: 800; }
+.lesson-chapter > b { font-size: clamp(1.35rem, 2.6vw, 1.9rem); color: var(--wg-ink); overflow-wrap: anywhere; }
+.lesson-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-top: .75rem; }
+.lesson-hero-art { display: grid; position: relative; min-height: 14rem; grid-template-columns: minmax(0, 1fr); }
+.lesson-hero-art > img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mascot-action {
+  display: flex; align-items: center; gap: .6rem; width: fit-content; max-width: 100%;
+  background: var(--wg-surface); color: var(--wg-ink); border: 1px solid var(--wg-border);
+  border-radius: 1rem; padding: .3rem .7rem .3rem .3rem; font-weight: 800; font-size: .85rem;
+  box-shadow: 0 4px 18px #10201420; text-align: start; position: relative;
+}
+.mascot-action img { width: clamp(2.6rem, 10vw, 4.2rem); aspect-ratio: 1; object-fit: contain; flex: none; border-radius: .75rem; }
+.lesson-hero-copy .mascot-action {
+  margin-top: .55rem;
+  padding: .15rem .3rem;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.lesson-hero-copy .mascot-action img { width: clamp(3.5rem, 12vw, 5.25rem); }
+.lesson-hero-copy .mascot-action:hover span { text-decoration: underline; }
+.mascot-action.playing img { animation: garden-buddy-wave .65s ease-in-out 2; }
+@keyframes garden-buddy-wave { 25% { transform: translateY(-5px) rotate(-7deg); } 70% { transform: rotate(5deg); } }
+.chapter-shelf, .garden-practice { padding: clamp(1rem, 3vw, 1.5rem); }
+.chapter-shelf h2 { margin-bottom: .75rem; }
+.chapter-shelf .shelf .row span { min-width: 0; }
+.chapter-shelf .shelf .row b { max-width: 100%; overflow-wrap: anywhere; }
+.garden-stats > div { padding: .6rem .75rem; box-shadow: none; gap: .45rem; }
+.garden-stats > div > div:first-child { width: 2rem; height: 2rem; font-size: 1.1rem; flex-shrink: 0; }
+.garden-stats > div > div:nth-child(2) > div:first-child { font-size: 1.12rem; }
+#view-garden .shadow-card, #view-learn .shadow-card, #view-poem .shadow-card { box-shadow: none; }
+#view-poem .ch-banner { border: 1px solid var(--wg-border); border-radius: 1.35rem; box-shadow: none; margin: 0; }
+#view-poem .ch-banner img { height: clamp(8rem, 24vw, 15rem); }
+.reading-title { display: block; font-size: clamp(1.45rem, 5vw, 2.35rem); overflow-wrap: anywhere; }
+#poem-chapter-pills { padding: .3rem .25rem .65rem; gap: .55rem; }
+#poem-chapter-pills .reading-chapter-choice {
+  min-height: 3.1rem;
+  border: 1px solid var(--wg-border);
+  border-radius: .8rem;
+  background: var(--wg-surface);
+  color: var(--wg-ink);
+  font-size: clamp(1.35rem, 2.4vw, 1.55rem);
+  font-weight: 700;
+  padding: .05em .75em .28em;
+}
+#poem-chapter-pills .reading-chapter-choice:hover,
+#poem-chapter-pills .reading-chapter-choice[aria-current="true"] {
+  background: var(--wg-soft);
+  border-color: var(--wg-primary);
+}
+#poem-chapter-pills .reading-chapter-choice[aria-current="true"] {
+  box-shadow: inset 0 0 0 1px var(--wg-primary);
+}
+#lesson-pills-bar .urdu-text { font-size: 1.08rem; }
+#poem-playback-controls { position: sticky; top: var(--reader-toolbar-top, 0px); z-index: 2; background: var(--wg-surface); }
+#poem-playback-controls > .mascot-action { margin-inline-start: auto; box-shadow: none; }
+#poem-playback-controls > .mascot-action img { width: 2.25rem; }
+.poem-verse.reading-line {
+  border: 1px solid var(--wg-border); border-radius: 1rem !important;
+  padding: clamp(.7rem, 3vw, 1.25rem); background: var(--wg-surface); box-shadow: none;
+}
+.reading-line-text { font-size: clamp(1.65rem, 4vw, 2.2rem); padding-block: .1em .28em; overflow-wrap: anywhere; }
+.reading-line-text .urdu-word { display: inline; padding: .05em .12em .15em; border-radius: .35em; }
+.reading-line-footer, .practice-actions { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.reading-line-footer { justify-content: flex-end; border-top: 1px solid var(--wg-border); padding-top: .55rem; }
+.reading-support-group { flex: 1 1 12rem; }
+.reading-support-group:empty { display: none; }
+.reading-support { font-size: .92rem; line-height: 1.5; color: var(--wg-muted); }
+.reading-translit { font-style: italic; }
+.practice-actions { justify-content: center; }
+#practice-card .practice-urdu { font-size: clamp(2.25rem, 10vw, 3.55rem); overflow-wrap: anywhere; color: var(--wg-ink); }
+.practice-retry, .parent-summary {
+  padding: .85rem 1rem; border-radius: .9rem; background: var(--wg-soft); color: var(--wg-ink);
+}
+.practice-retry { text-align: center; }
+.practice-retry p, .practice-retry .practice-actions, .parent-summary p + p { margin-top: .5rem; }
+.quiet-option { display: flex; align-items: center; gap: .5rem; margin-top: .75rem; font-weight: 800; }
+[data-quiet-practice] *, [data-quiet-practice] *::before, [data-quiet-practice] *::after {
+  animation-duration: 0s !important; transition-duration: 0s !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot-action img, .animate-pop, .animate-sway, .animate-shake { animation: none !important; }
+}
+@media (max-width: 639px) {
+  .lesson-hero { grid-template-columns: minmax(0, 1fr); }
+  .lesson-hero-art { min-height: 10.5rem; grid-row: 1; }
+  #poem-playback-controls > .mascot-action span { display: none; }
+  #poem-playback-controls > .mascot-action { padding: .2rem; }
+}
+
+body:has(#view-poem:not(.hidden)) header { position: static; }
+#session-counter { display: flex; align-items: center; gap: .5rem; }
+#view-learn:has(#session-lobby.hidden) #practice-chapter-filter { display: none; }
+.practice-retry .mascot-action, [data-lesson] > .mascot-action { margin-inline: auto; }
+.chapter-dialog { padding: 0; border: 0; border-radius: 1.5rem; max-width: calc(100% - 2rem); color: var(--wg-ink); background: var(--wg-surface); }
+.chapter-dialog::backdrop { background: #0009; }
+.chapter-dialog .sheet-box { background: var(--wg-surface); }
+.chapter-dialog .sheet-box button { background: var(--wg-soft); color: var(--wg-ink); }
+.chapter-dialog .sheet-box img { max-height: 13rem; object-fit: cover; }
+@media (min-width: 960px) {
+  .chapter-shelf .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+}

@@ -97,6 +97,8 @@ WG.sanitizeProfile = function (prof) {
         }
     });
 
+    WG.refreshSavedRomanReadings(prof.chapterReadings);
+
     const ch4 = prof.chapterReadings['4'];
     if (Array.isArray(ch4) && ch4.length <= 1 && String(ch4[0] && ch4[0].urdu || '').includes('یہاں اپنے نئے اسباق')) {
         prof.chapterReadings['4'] = (WG.DEFAULT_CHAPTER_READINGS['4'] || []).map(v => ({ ...v }));
