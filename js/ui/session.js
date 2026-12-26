@@ -308,6 +308,7 @@ function handleChoice(choiceText) {
         `;
     }
     feedback.classList.remove('hidden');
+    if (WG.appState.activeProfile === 'son') window.recordMissionProgress?.('urdu', WG.STORAGE_KEY, WG.appState);
     WG.saveState();
     WG.updateHeaderStats();
 }
