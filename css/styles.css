@@ -504,16 +504,26 @@ body:has(#view-poem:not(.hidden)) header { position: static; }
 }
 .quiz-prompt[lang="ur"] { font-size: clamp(1.9rem, 7.2vw, 2.6rem); line-height: 2; }
 .quiz-tools {
+  display: flex;
+  justify-content: center;
+  gap: .45rem;
+  width: calc((100% - .6rem) / 2);
+}
+.quiz-tools button, .quiz-continue { width: 44px; height: 44px; padding: 0; font-size: 1.2rem; }
+.quiz-continue { width: 52px; font-size: 1.55rem; }
+.quiz-footer {
   position: sticky;
   z-index: 3;
-  top: env(safe-area-inset-top, 0px);
-  display: flex;
-  gap: .45rem;
+  bottom: env(safe-area-inset-bottom, 0px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
+  gap: .5rem;
+  padding-top: .28rem;
+  border-top: 1px solid var(--wg-border);
   background: var(--wg-surface);
+  text-align: start;
 }
-.quiz-tools button { width: 44px; height: 44px; padding: 0; font-size: 1.2rem; }
-.quiz-tools .quiz-continue { margin-inline-start: auto; width: 52px; font-size: 1.55rem; }
 .quiz-tools .quiz-reveal[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--wg-primary); }
 .quiz-hint { background: var(--wg-soft); border-radius: .55rem; padding: .3rem .45rem; font-size: .98rem; overflow-wrap: anywhere; }
 .quiz-hint strong[lang="ur"] { font-size: 1.15rem; line-height: 2; }
@@ -550,7 +560,7 @@ body:has(#view-poem:not(.hidden)) header { position: static; }
   body:has(#session-arena:not(.hidden) .word-quiz) main { padding: .4rem .55rem .45rem; }
 }
 @media (max-height: 640px) {
-  .word-quiz { --quiz-art-height: clamp(6rem, calc(55svh - 12rem), 9rem); gap: .3rem; }
+  .word-quiz { --quiz-art-height: clamp(5.25rem, calc(60svh - 15rem), 9rem); gap: .3rem; }
   .quiz-prompt[lang="ur"] { font-size: clamp(1.65rem, 7vw, 2.05rem); }
 }
 
@@ -569,8 +579,13 @@ body:has(#view-poem:not(.hidden)) header { position: static; }
 @media (min-width: 640px) and (max-width: 1366px) and (pointer: coarse) {
   .word-quiz { --quiz-art-height: clamp(11rem, 30svh, 18rem); gap: .6rem; }
   .quiz-tools button { width: 48px; height: 48px; }
-  .quiz-tools .quiz-continue { width: 56px; }
+  .quiz-continue { width: 56px; height: 48px; }
   .quiz-option { min-height: 56px; font-size: 1.05rem; }
   .quiz-option[lang="ur"] { font-size: 1.5rem; }
   #practice-card .quiz-mascot .buddy span { font-size: .86rem; }
+}
+
+@media (max-width: 639px) and (min-height: 700px) {
+  .word-quiz { --quiz-art-height: clamp(10rem, calc(52svh - 11rem), 17rem); gap: .6rem; }
+  .quiz-option { min-height: clamp(48px, 7.1svh, 58px); }
 }

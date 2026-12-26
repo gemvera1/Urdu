@@ -33,17 +33,19 @@
     const hintLabel = pickUrdu ? 'Show Urdu' : 'Show meaning';
     root.innerHTML = `
       <section class="word-quiz">
+        <div class="quiz-art"><div class="quiz-picture">${WG.picHTML(word, 'small') || '📖'}</div><div class="quiz-mascot"></div></div>
         <div class="quiz-tools">
           <button type="button" class="wg-secondary quiz-hear" aria-label="Hear the word" title="Hear the word"><span aria-hidden="true">🔊</span></button>
           <button type="button" class="wg-secondary quiz-reveal" aria-label="${hintLabel}" title="${hintLabel}" aria-expanded="false" aria-controls="quiz-hint"><span aria-hidden="true">💡</span></button>
-          <button type="button" class="wg-primary quiz-continue" aria-label="Continue" title="Continue" disabled><span aria-hidden="true">→</span></button>
         </div>
-        <div class="quiz-art"><div class="quiz-picture">${WG.picHTML(word, 'small') || '📖'}</div><div class="quiz-mascot"></div></div>
         <h2 class="quiz-prompt" tabindex="-1"></h2>
         <div id="quiz-hint" class="quiz-hint" hidden></div>
         <p id="quiz-instruction" class="quiz-instruction">${pickUrdu ? 'Choose the Urdu word' : 'What does this word mean?'}</p>
         <div class="quiz-options" role="group" aria-labelledby="quiz-instruction"></div>
-        <p role="status" class="quiz-status"></p>
+        <div class="quiz-footer">
+          <p role="status" class="quiz-status"></p>
+          <button type="button" class="wg-primary quiz-continue" aria-label="Continue" title="Continue" disabled><span aria-hidden="true">→</span></button>
+        </div>
       </section>`;
     const prompt = root.querySelector('.quiz-prompt');
     prompt.textContent = pickUrdu ? word.meaning : word.target;
