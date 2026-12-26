@@ -66,6 +66,18 @@ WG.checkBadges = function () {
     fresh.forEach(b => prof.badges.push(b.id));
     WG.saveState();
     if (first || !fresh.length) return;
+    const mascot = document.querySelector('#view-learn:not(.hidden) #session-arena:not(.hidden) .quiz-mascot');
+    if (mascot) {
+        const badge = document.createElement('span');
+        badge.className = 'quiz-badge';
+        badge.setAttribute('role', 'status');
+        badge.setAttribute('aria-label', 'Badge earned: ' + fresh.map(b => b.name).join(', '));
+        badge.title = fresh.map(b => b.name).join(', ');
+        badge.textContent = '🏅';
+        mascot.querySelector('.quiz-badge')?.remove();
+        mascot.append(badge);
+        return;
+    }
     WG.showToast('New badge: ' + fresh.map(b => b.icon + ' ' + b.name).join(', '), 'success');
     const last = WG.BADGES.indexOf(fresh[fresh.length - 1]) + 1;
     WG.celebrate?.('🏅 New badge!', fresh.map(b => b.name).join(', '), `img/badge-${last}.webp`);

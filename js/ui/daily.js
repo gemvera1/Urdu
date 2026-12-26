@@ -16,7 +16,7 @@ function state() {
   const p = P();
   if (!p.daily || p.daily.date !== today()) {
     // fewer new words when many are still hard
-    const fresh = p.words.filter(w => w.meaning && !(w.stage > 0) && !isHard(w));
+    const fresh = p.words.filter(w => WG.quizHasMeaning(w) && !(w.stage > 0) && !isHard(w));
     const chosen = fresh.filter(w => p.selectedLesson === 'all' || String(w.lessonId) === p.selectedLesson);
     const n = p.words.filter(isHard).length >= 8 ? 4 : NEW_MAX;
     p.daily = { date: today(), sec: 0, steps: 0, fresh: [...new Set([...chosen, ...fresh])].slice(0, n).map(w => w.id), taught: [], old: [], reads: {} };
@@ -98,8 +98,8 @@ const step = (n = 1) => { if (!extra) state().steps += n; log(); };
 function games() {
   const d = state(), p = P();
   let ids = [...new Set([...d.taught, ...d.old])];
-  if (!ids.length) ids = p.words.filter(w => w.meaning && w.stage > 0).map(w => w.id);
-  const some = mix(ids.filter(id => word(id)?.meaning)).slice(0, 4), type = mix(['balloon', 'build', 'meaning', 'pick'])[0];
+  if (!ids.length) ids = p.words.filter(w => WG.quizHasMeaning(w) && w.stage > 0).map(w => w.id);
+  const some = mix(ids.filter(id => WG.quizHasMeaning(word(id)))).slice(0, 4), type = mix(['balloon', 'build', 'meaning', 'pick'])[0];
   return some.length ? [['match', some], ...some.map(id => [type, id])] : [['story']];
 }
 // Untaught words in chapter order, starting from the chapter taught last
@@ -108,7 +108,7 @@ function nextWords(n) {
   const last = word(d.fresh[d.fresh.length - 1]);
   const from = Math.max(0, order.indexOf(String(last ? last.lessonId : p.selectedLesson)));
   return [...order.slice(from), ...order.slice(0, from)]
-    .flatMap(c => p.words.filter(w => String(w.lessonId) === c && w.meaning && !(w.stage > 0) && !isHard(w) && !d.fresh.includes(w.id)))
+    .flatMap(c => p.words.filter(w => String(w.lessonId) === c && WG.quizHasMeaning(w) && !(w.stage > 0) && !isHard(w) && !d.fresh.includes(w.id)))
     .slice(0, n).map(w => w.id);
 }
 // Build the next round of activities for whatever part of the lesson we are in
@@ -125,7 +125,7 @@ function fill() {
   // one game round on today's new words, never repeated to fill time
   if (d.taught.length && !d.played) { d.played = true; phase = '⭐ Word games'; return games(); }
   if (part() < OLD_END) {
-    const next = p.words.filter(w => w.meaning && w.stage > 0 && !isHard(w) && !d.old.includes(w.id) && !d.fresh.includes(w.id))
+    const next = p.words.filter(w => WG.quizHasMeaning(w) && w.stage > 0 && !isHard(w) && !d.old.includes(w.id) && !d.fresh.includes(w.id))
       .sort((a, b) => (a.nextReview || 0) - (b.nextReview || 0)).slice(0, 5);
     if (next.length) {
       d.old.push(...next.map(w => w.id)); phase = '💧 Older words';
@@ -136,7 +136,7 @@ function fill() {
   if (!d.hardDone && hard.length) {
     d.hardDone = true;
     phase = '🌿 Words to revisit';
-    return [...hard.map(w => ['read', w.id]), ...mix(hard).filter(w => w.meaning).map(w => ['pick', w.id])];
+    return [...hard.map(w => ['read', w.id]), ...mix(hard).filter(WG.quizHasMeaning).map(w => ['pick', w.id])];
   }
   // one chapter of reading per lesson
   if (!d.story) { phase = '📖 Reading time'; return [['story']]; }
@@ -188,7 +188,7 @@ function show() {
   if (type === 'story') return story();
   if (type === 'match') return match(id);
   const w = word(id);
-  if (!w) return show();
+  if (!w || (type !== 'read' && !WG.quizHasMeaning(w))) return show();
   const done = () => { step(); WG.saveState(); WG.updateHeaderStats(); show(); };
   if (type === 'build') return build(w, done);
   if (type === 'learn') {
@@ -203,30 +203,27 @@ function show() {
     on('yes', () => { reward(w); done(); });
     on('no', () => { say(w); struggle(w, item); done(); });
   } else {
-    const balloon = type === 'balloon', pick = balloon || type === 'pick', pool = [], seen = new Set([pick ? w.target : w.meaning]);
-    for (const o of mix(P().words)) {
-      const v = pick ? o.target : o.meaning;
-      if (o.meaning && o.meaning !== w.meaning && !seen.has(v)) { seen.add(v); pool.push(v); }
-      if (pool.length === 3) break;
-    }
-    const choices = mix([...seen]);
-    screen(`${pick ? `<p class="text-sm text-slate-500">Which word means</p><p class="text-2xl font-black">${w.meaning}</p>` : `${big(w)}<p class="text-sm text-slate-500">What does it mean?</p>`}
-      <div class="grid grid-cols-2 gap-3">${choices.map((c, i) => button('c' + i, c, (balloon ? 'balloon b' + i + ' ' : 'bg-white border-2 border-cream-200 ') + (pick ? 'urdu-text text-2xl' : ''))).join('')}</div>`);
-    choices.forEach((c, i) => on('c' + i, b => {
-      const right = c === (pick ? w.target : w.meaning);
-      box().querySelectorAll('button').forEach(x => x.disabled = true);
-      b.style.background = right ? '#bbf7d0' : '#fecdd3';
-      say(w);
-      if (right) { reward(w, true); WG.saveState(); setTimeout(() => live() && done(), 1100); return; }
-      struggle(w, item);
-      box().firstElementChild.insertAdjacentHTML('beforeend', `<p class="font-bold">Try listening once more. We’ll revisit this word.</p><p><b lang="ur" dir="rtl">${w.target}</b> · ${w.meaning}</p><div class="practice-actions">${button('retry-audio', 'Hear it again', 'wg-secondary')}${button('next', 'Continue', 'bg-garden-500 text-white')}</div>`);
-      on('retry-audio', () => say(w));
-      on('next', done);
-    }));
+    screen('<div class="daily-quiz"></div>');
+    WG.renderWordQuiz(box().querySelector('.daily-quiz'), {
+      word: w,
+      pool: P().words,
+      pickUrdu: type === 'balloon' || type === 'pick',
+      balloon: type === 'balloon',
+      hear: () => say(w),
+      answer: right => {
+        say(w);
+        WG.react?.(right);
+        if (right) reward(w, true);
+        else struggle(w, item);
+        WG.saveState();
+        WG.updateHeaderStats();
+      },
+      advance: done
+    });
   }
 }
 function match(ids) {
-  const words = ids.map(word).filter(w => w && w.meaning);
+  const words = ids.map(word).filter(WG.quizHasMeaning);
   if (!words.length) return show();
   let chosen = null, left = words.length;
   screen(`<p class="font-bold">Match each word with its meaning</p><div class="grid grid-cols-2 gap-3"><div class="grid gap-3">${mix(words).map(w => button('w' + words.indexOf(w), w.target, 'urdu-text text-2xl bg-white border-2 border-cream-200')).join('')}</div>
@@ -264,7 +261,7 @@ function finishExtra() {
   on('home', () => { window.exitSession(); window.switchTab('garden'); });
 }
 WG.practiseChapter = function (id) {
-  const ids = mix(P().words.filter(w => w.meaning && String(w.lessonId) === id)).slice(0, 6).map(w => w.id);
+  const ids = mix(P().words.filter(w => WG.quizHasMeaning(w) && String(w.lessonId) === id)).slice(0, 6).map(w => w.id);
   if (!ids.length) return WG.showToast('No practice words in this chapter yet', 'info');
   open();
   extra = true; phase = '📚 Chapter practice';

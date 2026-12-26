@@ -2,7 +2,7 @@ window.WG = window.WG || {};
 WG.session = null;
 
 function buildQueue(mode) {
-    const words = WG.getFilteredWords();
+    const words = WG.getFilteredWords().filter(WG.quizHasMeaning);
     let pool = [];
     if (mode === 'plant') {
         pool = words.filter(w => (w.stage || 0) === 0);
@@ -46,7 +46,7 @@ window.startSession = function (mode) {
 
 window.startDifficultSession = function () {
     const prof = WG.getActiveProfile();
-    const difficult = (prof.words || []).filter(w => w.meaning && ((w.missedCount || 0) >= 2 || w.difficult === true));
+    const difficult = (prof.words || []).filter(w => WG.quizHasMeaning(w) && ((w.missedCount || 0) >= 2 || w.difficult === true));
     if (!difficult.length) {
         WG.showToast('No words to revisit yet.', 'info');
         return;
@@ -89,71 +89,18 @@ function renderCurrentQuestion() {
     if (counter) counter.textContent = `${s.index + 1} / ${s.total}`;
 
     s.answered = false;
-    s.meaningRevealed = false;
 
-    const correctMeaning = String(word.meaning || '').trim().toLowerCase();
     const prof = WG.getActiveProfile();
-    const allWords = Array.isArray(prof.words) && prof.words.length ? prof.words : WG.INITIAL_URDU_CURRICULUM;
-
-    const pool = allWords.filter(w =>
-        w.id !== word.id &&
-        String(w.meaning || '').trim().toLowerCase() !== correctMeaning
-    );
-
-    const seen = new Set([correctMeaning]);
-    const distractors = [];
-    for (const w of shuffle(pool)) {
-        const m = String(w.meaning || '').trim();
-        const k = m.toLowerCase();
-        if (!k || seen.has(k)) continue;
-        if (/^was\b|^were\b|^did\b|^doing\b/i.test(m) && /^was\b|^were\b|^did\b|^doing\b/i.test(correctMeaning)) continue;
-        seen.add(k);
-        distractors.push(m);
-        if (distractors.length === 3) break;
-    }
-    const choices = shuffle([word.meaning, ...distractors]);
-
-    const missedBadge = (word.missedCount || 0) >= 2
-        ? `<span class="inline-block mb-1 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-600 text-[11px] font-extrabold">Review word</span>`
-        : '';
-
-    card.innerHTML = `
-        <div class="space-y-5">
-            <div class="text-center space-y-3">
-                ${missedBadge}
-                ${WG.picHTML(word, 'big')}
-                <div class="urdu-text practice-urdu cursor-pointer" lang="ur" dir="rtl"
-                     onclick="hearPracticeWord()"
-                     title="Click to hear the word">${word.target}</div>
-                <div class="flex flex-wrap justify-center gap-2">
-                    <button onclick="hearPracticeWord()"
-                            class="wg-secondary">
-                        🔊 Hear the word
-                    </button>
-                    <button onclick="revealPracticeMeaning()"
-                            class="wg-secondary">
-                        💡 Show meaning
-                    </button>
-                </div>
-                <div id="practice-meaning-reveal" class="hidden rounded-xl bg-garden-50 border-2 border-garden-200 px-4 py-2 text-sm font-display font-bold text-garden-700">
-                    ${word.meaning}
-                </div>
-            </div>
-            <div class="text-center font-display font-bold text-sm text-slate-500">What does this word mean?</div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="choice-grid">
-                ${choices.map(choice => `
-                    <button data-choice="${escapeForAttr(choice)}"
-                            class="choice-btn btn-3d px-4 py-3.5 rounded-2xl border-2 border-cream-200 bg-white hover:bg-cream-50 text-left font-display font-bold text-slate-700 text-sm transition-all">
-                        ${choice}
-                    </button>
-                `).join('')}
-            </div>
-            <div id="feedback-area" role="status" class="hidden"></div>
-        </div>
-    `;
-
-    card.querySelectorAll('.choice-btn').forEach(btn => {
-        btn.addEventListener('click', () => handleChoice(btn.dataset.choice));
+    const key = WG.normalizeTargetKey(word.target);
+    const lines = prof.chapterReadings?.[word.lessonId] || WG.DEFAULT_CHAPTER_READINGS[word.lessonId] || [];
+    const line = lines.find(entry => entry.urdu.split(/\s+/).some(token => WG.normalizeTargetKey(token) === key));
+    WG.renderWordQuiz(card, {
+        word,
+        pool: prof.words,
+        hear: window.hearPracticeWord,
+        coach: line ? () => WG.speakUrdu(line.urdu, line.translit || '') : null,
+        answer: handleChoice,
+        advance: window.nextQuestion
     });
 
     clearTimeout(WG.practiceAudioTimer);
@@ -189,52 +136,14 @@ window.hearPracticeWord = function () {
     WG.speakUrdu(word.target);
 };
 
-window.revealPracticeMeaning = function () {
-    const s = WG.session;
-    if (!s) return;
-    if (s.meaningRevealed) return;
-    s.meaningRevealed = true;
-    const el = document.getElementById('practice-meaning-reveal');
-    if (el) el.classList.remove('hidden');
-    const word = s.queue[s.index].word;
-    if (word && word.mem) {
-        el.innerHTML = `${word.meaning}<div class="text-[11px] font-normal text-slate-500 mt-1">💡 ${word.mem}</div>`;
-    }
-};
-
-function shuffle(arr) {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
-    }
-    return a;
-}
-
-function handleChoice(choiceText) {
+function handleChoice(isCorrect, choiceText) {
     const s = WG.session;
     if (!s || s.answered) return;
     s.answered = true;
 
     const item = s.queue[s.index];
     const word = item.word;
-    const isCorrect = choiceText === word.meaning;
     const prof = WG.getActiveProfile();
-
-    const card = document.getElementById('practice-card');
-    const feedback = document.getElementById('feedback-area');
-
-    card.querySelectorAll('.choice-btn').forEach(btn => {
-        btn.disabled = true;
-        const val = btn.dataset.choice;
-        if (val === word.meaning) {
-            btn.className = 'choice-btn px-4 py-3.5 rounded-2xl border-2 border-garden-500 bg-garden-100 text-left font-display font-extrabold text-garden-700 text-sm';
-        } else if (val === choiceText && !isCorrect) {
-            btn.className = 'choice-btn px-4 py-3.5 rounded-2xl border-2 border-rose-400 bg-rose-50 text-left font-display font-extrabold text-rose-600 text-sm';
-        } else {
-            btn.className = 'choice-btn px-4 py-3.5 rounded-2xl border-2 border-cream-200 bg-white text-left font-display font-bold text-slate-400 text-sm opacity-60';
-        }
-    });
 
     WG.track?.(word, isCorrect ? 'right' : 'wrong');
     WG.react?.(isCorrect);
@@ -257,14 +166,6 @@ function handleChoice(choiceText) {
 
         WG.playTone('good');
         if (grew) fireConfetti();
-        feedback.className = 'rounded-2xl p-4 bg-garden-50 border-2 border-garden-300 text-center animate-pop';
-        feedback.innerHTML = `
-            <div class="text-3xl mb-1">🎉</div>
-            <div class="font-display font-extrabold text-garden-700">Shabash! Correct!</div>
-            <div class="text-xs text-slate-600 mt-1">${word.target} = ${word.meaning}${word.mem ? ' • ' + word.mem : ''}</div>
-            <div class="text-xs font-bold text-garden-700 mt-1">${grew ? '🌱 Your word grew!' : '👍 Good practice. It can grow again on another day.'}</div>
-            <button onclick="nextQuestion()" class="wg-primary mt-3">Continue →</button>
-        `;
     } else {
         prof.streak = 0;
         word.missedCount = (word.missedCount || 0) + 1;
@@ -282,26 +183,7 @@ function handleChoice(choiceText) {
             s.queue.push({ word, type: 'choice', retry: true });
             s.total = s.queue.length;
         }
-
-        const key = WG.normalizeTargetKey(word.target);
-        const lines = prof.chapterReadings?.[word.lessonId] || WG.DEFAULT_CHAPTER_READINGS[word.lessonId] || [];
-        const line = lines.find(entry => entry.urdu.split(/\s+/).some(token => WG.normalizeTargetKey(token) === key));
-        feedback.className = 'practice-retry';
-        feedback.innerHTML = `
-            ${WG.mascotButton('calm', 'coach', line ? 'Hear it with my buddy in a sentence' : 'Hear the word with my buddy')}
-            <div class="font-display font-extrabold mt-2">Listen, then keep going</div>
-            <p>The meaning is <strong>${word.meaning}</strong>. ${alreadyQueued || !s.queue[s.index].retry ? 'You’ll see this word again later.' : 'You can revisit this word in another practice session.'}</p>
-            <div class="practice-actions">
-                <button type="button" class="wg-primary" onclick="nextQuestion()">Continue</button>
-            </div>
-        `;
-        feedback.querySelector('[data-mascot-action=coach]').onclick = e => {
-            WG.playMascot(e.currentTarget, 'happy');
-            if (line) WG.speakUrdu(line.urdu, line.translit || '');
-            else window.hearPracticeWord();
-        };
     }
-    feedback.classList.remove('hidden');
     if (WG.appState.activeProfile === 'son') window.recordMissionProgress?.('urdu', WG.STORAGE_KEY, WG.appState);
     WG.saveState();
     WG.updateHeaderStats();
@@ -309,7 +191,7 @@ function handleChoice(choiceText) {
 
 window.nextQuestion = function () {
     const s = WG.session;
-    if (!s) return;
+    if (!s?.answered) return;
     s.index++;
     if (s.index >= s.total) finishSession();
     else renderCurrentQuestion();
@@ -317,7 +199,6 @@ window.nextQuestion = function () {
 
 function finishSession() {
     const s = WG.session;
-    const prof = WG.getActiveProfile();
     const accuracy = s.total > 0 ? Math.round((s.correct / s.total) * 100) : 0;
     WG.endStudy(true);
 
@@ -334,8 +215,4 @@ function finishSession() {
 
     WG.celebrate?.('⭐ Level complete!');
     WG.session = null;
-}
-
-function escapeForAttr(str) {
-    return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
 }

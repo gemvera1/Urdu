@@ -44,9 +44,8 @@ view.addEventListener('click', e => {
   const a = b.dataset.a;
   // the games call WG.burst themselves for pairs and words
   if (a === 'yes' || a === 'ok') react(true);
-  if (a === 'yes' || (/^c\d/.test(a) && b.style.background.includes('187, 247, 208'))) WG.burst?.();
+  if (a === 'yes') WG.burst?.();
   else if (a === 'no') react(false);
-  else if (/^c\d/.test(a)) react(b.style.background.includes('187, 247, 208'));
   else if (/^[ml]\d/.test(a)) setTimeout(() => react(!b.classList.contains('shake')), 0);
 }, false);
 // Change to a calmer pose during pauses, except while reading.
@@ -59,13 +58,17 @@ function nap() {
       later(135000, 'calm', 'I’m here when you’re ready.')));
 }
 view.addEventListener('click', nap);
-function makeBuddy(mood, line) {
+function makeBuddy(mood, line, help) {
   const guide = document.createElement('button');
   guide.type = 'button';
   guide.className = 'buddy jump';
   guide.innerHTML = '<img alt="Plant friend"><span></span>';
   show(guide, mood, line);
   guide.onclick = () => {
+    if (help?.()) {
+      set('read', 'Listen and try the word aloud.');
+      return;
+    }
     const story = guide.closest('[data-lesson]')?.querySelector('[data-line]');
     if (story) {
       const profile = WG.getActiveProfile();
@@ -103,14 +106,13 @@ new MutationObserver(() => {
   lesson.prepend(guide);
   nap();
 }).observe(view, { childList: true, subtree: true });
-// Plant, Water, Mix and Difficult practice get him too
-const card = document.getElementById('practice-card');
-new MutationObserver(() => {
-  if (!WG.session || !card.firstElementChild || card.querySelector('[data-lesson], .buddy')) return;
-  card.prepend(makeBuddy(...(next || ['happy', 'Let’s practise!'])));
+WG.quizBuddy = function (help) {
+  const guide = makeBuddy(...(next || ['happy', 'Let’s practise!']), help);
+  guide.setAttribute('aria-label', 'Tap your garden buddy');
   next = null;
   nap();
-}).observe(card, { childList: true });
+  return guide;
+};
 // a different welcome each time on the practice menu, and a fitting pose at the end
 const lobby = document.getElementById('session-lobby'), complete = document.getElementById('session-complete');
 new MutationObserver(() => {
