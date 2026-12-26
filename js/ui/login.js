@@ -1,5 +1,9 @@
 // Child's own username and password, with progress kept in your Firebase project
 (function () {
+const missionSession = (() => {
+  try { return window.parent !== window ? window.parent.missionShell?.googleSession?.() : null; }
+  catch { return null; }
+})();
 const cfg = WG.FIREBASE || {};
 const ready = !!cfg.apiKey;
 const gate = document.createElement('div');
@@ -14,6 +18,18 @@ gate.innerHTML = `<div class="sheet-box"><img class="hero-buddy" src="img/happy.
   <button id="lg-skip">Play without signing in</button>
   <p id="lg-msg" role="status">Loading…</p></div>`;
 document.body.appendChild(gate);
+if (missionSession) {
+  gate.classList.add('mission-google-gate');
+  const style = document.createElement('style');
+  style.textContent = '.mission-google-gate .sheet-box > :not(#lg-msg):not(.mission-retry), .account-box {display:none!important}';
+  document.head.appendChild(style);
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'mission-retry';
+  retry.textContent = 'Retry loading Urdu';
+  retry.onclick = () => location.reload();
+  gate.querySelector('.sheet-box').append(retry);
+}
 const $ = id => document.getElementById(id), say = t => { $('lg-msg').textContent = t; };
 const load = f => new Promise((ok, no) => {
   const s = document.createElement('script');
@@ -118,6 +134,11 @@ const fresh = (() => {
     doc = null; uid = null;
     WG.showAccount(user);
     showAdmin(user);
+    if (missionSession && user?.uid !== missionSession) {
+      gate.hidden = false;
+      say('Connecting Urdu to your Mission Control account… If this stays open, return Home and sign in again.');
+      return;
+    }
     if (!user) { gate.hidden = skipped; say(''); return; }
     uid = user.uid;
     const picsReady = WG.connectPics(uid);
