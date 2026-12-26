@@ -37,7 +37,11 @@ const pie = (done = false) => {
 };
 function paint() {
   $('session-counter').innerHTML = extra ? '📚 Chapter practice' : pie();
-  $('session-progress-bar').style.width = Math.min(100, part() * 100) + '%';
+  const bar = $('session-progress-bar');
+  bar.hidden = extra;
+  bar.value = Math.min(100, part() * 100);
+  bar.setAttribute('aria-label', 'Daily lesson progress');
+  bar.removeAttribute('aria-valuetext');
 }
 // One record per day, kept for the parent's progress report
 WG.today = function () {

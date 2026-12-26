@@ -82,11 +82,15 @@ function renderCurrentQuestion() {
     const card = document.getElementById('practice-card');
     if (!card) return;
 
-    const pct = Math.round((s.index / s.total) * 100);
+    const position = s.index + 1;
     const bar = document.getElementById('session-progress-bar');
-    if (bar) bar.style.width = Math.max(10, pct) + '%';
     const counter = document.getElementById('session-counter');
-    if (counter) counter.textContent = `${s.index + 1} / ${s.total}`;
+    const label = `Question ${position} of ${s.total}`;
+    bar.hidden = false;
+    bar.value = position / s.total * 100;
+    bar.setAttribute('aria-label', 'Question progress');
+    bar.setAttribute('aria-valuetext', label);
+    counter.textContent = label;
 
     s.answered = false;
 
