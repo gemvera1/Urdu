@@ -4,7 +4,7 @@ module.exports = { content: ['./index.html', './js/**/*.js'], ...{
                     fontFamily: {
                         sans: ['Inter', 'sans-serif'],
                         display: ['Nunito', 'sans-serif'],
-                        urdu: ['"Noto Naskh Arabic"', '"Segoe UI"', 'Tahoma', 'sans-serif'],
+                        urdu: ['"Noto Nastaliq Urdu"', '"Urdu Typesetting"', 'serif'],
                     },
                     colors: {
                         cream: { 50: 'rgb(var(--soft0,253 251 247) / <alpha-value>)', 100: 'rgb(var(--soft,248 244 234) / <alpha-value>)', 200: 'rgb(var(--line,239 231 212) / <alpha-value>)' },

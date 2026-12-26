@@ -1,18 +1,18 @@
 @font-face {
-  font-family: 'Noto Naskh Arabic';
+  font-family: 'Noto Nastaliq Urdu';
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url(../fonts/noto-naskh-arabic-arabic-400-normal.woff2) format(woff2);
-  unicode-range: U+0, U+D, U+20, U+A0, U+600-6FF, U+750-77F, U+870-88E, U+890-891, U+898-8E1, U+8E3-8FF, U+200C-200E, U+2010, U+204F, U+2E41, U+FB50-FBC2, U+FBD3-FD8F, U+FD92-FDC7, U+FDCF, U+FDF0-FDFF, U+FE70-FE74, U+FE76-FEFC, U+10EFD-10EFF;
+  src: url(../fonts/noto-nastaliq-urdu-arabic-400-normal.woff2) format(woff2);
+  unicode-range: U+0, U+D, U+20, U+A0, U+600-604, U+609-615, U+61B-61C, U+61E-65B, U+65D-673, U+679-6A1, U+6A3-6A9, U+6AB-6D5, U+6DD-6DE, U+6E0-6E1, U+6E9, U+6EE-6F9, U+6FF, U+750-77D, U+8A0-8B4, U+8B6-8C7, U+8E3-8FF, U+200C-200E, U+2010-2011, U+FBB2-FBC1, U+FD3E-FD3F, U+FDF2, U+FDF4, U+FDFA-FDFD;
 }
 @font-face {
-  font-family: 'Noto Naskh Arabic';
+  font-family: 'Noto Nastaliq Urdu';
   font-style: normal;
   font-display: swap;
   font-weight: 700;
-  src: url(../fonts/noto-naskh-arabic-arabic-700-normal.woff2) format(woff2);
-  unicode-range: U+0, U+D, U+20, U+A0, U+600-6FF, U+750-77F, U+870-88E, U+890-891, U+898-8E1, U+8E3-8FF, U+200C-200E, U+2010, U+204F, U+2E41, U+FB50-FBC2, U+FBD3-FD8F, U+FD92-FDC7, U+FDCF, U+FDF0-FDFF, U+FE70-FE74, U+FE76-FEFC, U+10EFD-10EFF;
+  src: url(../fonts/noto-nastaliq-urdu-arabic-700-normal.woff2) format(woff2);
+  unicode-range: U+0, U+D, U+20, U+A0, U+600-604, U+609-615, U+61B-61C, U+61E-65B, U+65D-673, U+679-6A1, U+6A3-6A9, U+6AB-6D5, U+6DD-6DE, U+6E0-6E1, U+6E9, U+6EE-6F9, U+6FF, U+750-77D, U+8A0-8B4, U+8B6-8C7, U+8E3-8FF, U+200C-200E, U+2010-2011, U+FBB2-FBC1, U+FD3E-FD3F, U+FDF2, U+FDF4, U+FDFA-FDFD;
 }
 body {
     background-color: #FDFBF7;
@@ -22,11 +22,11 @@ body {
     overflow-x: hidden;
 }
 .urdu-text, .urdu-word, [lang="ur"] {
-    font-family: 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif;
+    font-family: 'Noto Nastaliq Urdu', 'Urdu Typesetting', serif;
 }
 .urdu-text {
     direction: rtl;
-    line-height: 1.8 !important;
+    line-height: 2.4 !important;
 }
 .btn-3d { transition: transform 0.1s ease, box-shadow 0.1s ease; }
 .btn-3d:active:not(:disabled) { transform: translateY(3px); box-shadow: none !important; }
@@ -304,7 +304,7 @@ html button[style*="background"], html button[style*="background"] *,
 html .urdu-word[style*="background"] { color: #14213d !important; }
 
 #practice-card p.urdu-text { padding: .2em 0 .35em; }
-button.urdu-text, button .urdu-text { line-height: 1.8 !important; height: auto; min-height: 84px; min-width: 0; overflow: visible; padding-block: .25em; }
+button.urdu-text, button .urdu-text { line-height: 2.4 !important; height: auto; min-height: 84px; min-width: 0; overflow: visible; padding-block: .25em; }
 button .urdu-text { min-height: 0; }
 .balloon.urdu-text { border-radius: 32px; }
 
@@ -350,7 +350,7 @@ button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-v
 .lesson-hero p { color: var(--wg-muted); margin-top: .65rem; max-width: 33ch; }
 .lesson-hero .lesson-chapter { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .65rem; max-width: none; }
 .lesson-chapter > span { font-size: .86rem; font-weight: 800; }
-.lesson-chapter > b { font-size: clamp(1.35rem, 2.6vw, 1.9rem); color: var(--wg-ink); overflow-wrap: anywhere; }
+.lesson-chapter > b { font-size: clamp(1.55rem, 2.6vw, 1.95rem); color: var(--wg-ink); overflow-wrap: anywhere; }
 .lesson-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-top: .75rem; }
 .lesson-hero-art { display: grid; position: relative; min-height: 14rem; grid-template-columns: minmax(0, 1fr); }
 .lesson-hero-art > img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -390,7 +390,7 @@ button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-v
   border-radius: .8rem;
   background: var(--wg-surface);
   color: var(--wg-ink);
-  font-size: clamp(1.35rem, 2.4vw, 1.55rem);
+  font-size: clamp(1.45rem, 2.6vw, 1.65rem);
   font-weight: 700;
   padding: .05em .75em .28em;
 }
